@@ -8322,119 +8322,131 @@ function akMapDraw(x,mp,dpr){if(!akZeigen()||!AK.cv||!AK.i)return;const n=AK.n,L
   const p0=mp(AK.x0,AK.y0+L),p1=mp(AK.x0+L,AK.y0+L),p2=mp(AK.x0,AK.y0);
   x.save();x.setTransform(dpr*(p1[0]-p0[0])/n,dpr*(p1[1]-p0[1])/n,dpr*(p2[0]-p0[0])/n,dpr*(p2[1]-p0[1])/n,dpr*p0[0],dpr*p0[1]);x.imageSmoothingEnabled=true;x.drawImage(AK.cv,0,0);x.restore();}
 /* ================= Windgetriebene Strömung (Modell aus der Driftkoje) =================
-   Eingeschwungene, über die Tiefe gemittelte Zirkulation bei anhaltendem Wind: Windschub (mit derselben
-   Ufer-Abdeckung wie der Wind im Spiel) gegen Bodenreibung, Stromfunktion auf einem Raster um das eigene Boot.
-   Flach strömt es mit dem Wind, tief dagegen; Kanten und Windschatten drehen Wirbel. Rechnet in kleinen
-   Häppchen pro Bild, damit nichts ruckelt. Keine Pegel-/Ostseeströmung, kein Flussabfluss. */
-var STR={key:'',ph:0,i:0,cur:null,parts:null,p3:null,err:0,vis:0};
+   Eingeschwungene, über die Tiefe gemittelte Zirkulation bei anhaltendem Wind: Windschub (mit derselben Ufer-Abdeckung
+   wie der Wind im Spiel) gegen Bodenreibung, Stromfunktion auf einem Raster um das eigene Boot.
+   Schonend fürs Spiel: Gelände wird in kleinen Häppchen abgetastet, das Gleichungssystem löst ein Hintergrund-Thread
+   (Web Worker). Das Feld wird für 10 m/s gerechnet und mit (Wind/10)² skaliert – Windstärke ändern kostet nichts.
+   Je Fenster und 10°-Richtung bleibt ein Ergebnis im Speicher. Keine Pegel-/Ostseeströmung, kein Flussabfluss. */
+var STR={key:'',ph:0,i:0,cur:null,cache:new Map(),parts:null,p3:null,err:0,ftAvg:16,tick:0,tvSoll:-1};
 function stAktiv(){return S.windStrom&&S.windStrom!=='aus'&&G&&G.wind&&G.course&&!G.course.lesson&&!G.row;}
 function stFak(){return S.windStrom==='x5'?5:1;}
-function stNeu(pl){
-  let x0,y0,size;
-  if(SHORE.kind==='poly'){const P=SHORE.P;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.y);d=Math.max(d,p.y);}size=Math.max(b-a,d-c)+80;x0=(a+b)/2-size/2;y0=(c+d)/2-size/2;}
-  else if(SHORE.kind==='small'){size=SHORE.R*2+60;x0=SHORE.c[0]-size/2;y0=SHORE.c[1]-size/2;}
-  else if(SHORE.kind==='revier'){const klein=REVX&&REVX.W<20000&&REVX.H<20000;size=S.gfx==='niedrig'?3200:klein?5400:4200;x0=pl.x-size/2;y0=pl.y-size/2;}
-  else{STR.ph=0;STR.cur=null;return;}
-  const n=Math.min(S.gfx==='niedrig'?110:170,Math.max(50,Math.round(size/24)));
-  Object.assign(STR,{n,res:size/n,x0,y0,ph:1,i:0,W0:G.wind.W0,tws:Number(S.tws)||8,kind:SHORE.kind,tv:SHORE.kind==='revier'&&REVX?(REVX.tileVer||0):0,
-    wet:new Uint8Array(n*n),H:new Float32Array(n*n),F:new Float32Array(n*n),t:performance.now()});
+function stSkal(){const W=(Number(S.tws)||8)*KN;return (W/10)*(W/10)*stFak();}
+const ST_WORKER_SRC=`onmessage=function(e){var d=e.data,n=d.n,res=d.res,wet=d.wet,H=d.H,F=d.F,ex=d.ex,ey=d.ey,i,j,k,q,s;
+var id=new Int32Array(n*n).fill(-1),list=[];for(k=0;k<n*n;k++)if(wet[k]){id[k]=list.length;list.push(k);}var m=list.length;
+if(m<20){postMessage({job:d.job,leer:1});return;}
+var Hk=new Float64Array(m),tH=new Float64Array(m),NB=new Int32Array(m*4),ED=new Uint8Array(m*4);
+for(q=0;q<m;q++){k=list[q];Hk[q]=H[k];var f=F[k];tH[q]=1.2*1.3e-3*100*f*f/1000/H[k];i=k%n;j=(k/n)|0;
+ var nb=[[i+1,j],[i-1,j],[i,j+1],[i,j-1]];for(s=0;s<4;s++){var a=nb[s][0],b=nb[s][1];if(a<0||b<0||a>=n||b>=n){NB[q*4+s]=-1;ED[q*4+s]=1;}else NB[q*4+s]=id[b*n+a];}}
+var rhs=new Float64Array(m),co=new Float64Array(m*4),dg=new Float64Array(m),r=6e-4;
+function g(q,s){var p=NB[q*4+s];return p<0?tH[q]:tH[p];}
+for(q=0;q<m;q++){rhs[q]=((g(q,0)-g(q,1))*ey-(g(q,2)-g(q,3))*ex)/(2*res);
+ for(s=0;s<4;s++){if(ED[q*4+s])continue;var p=NB[q*4+s],hf=p<0?Hk[q]:0.5*(Hk[q]+Hk[p]),aa=r/(hf*hf)/(res*res);co[q*4+s]=aa;dg[q]+=aa;}
+ if(dg[q]===0)dg[q]=1e-12;dg[q]*=1.000001;}
+var psi=new Float64Array(m),R=Float64Array.from(rhs),z=new Float64Array(m),P=new Float64Array(m),Ap=new Float64Array(m),bn=0,rz=0;
+for(q=0;q<m;q++){bn+=rhs[q]*rhs[q];z[q]=R[q]/dg[q];P[q]=z[q];rz+=R[q]*z[q];}bn=Math.sqrt(bn)||1;
+for(var it=0;it<3000;it++){for(q=0;q<m;q++){var v=dg[q]*P[q];for(s=0;s<4;s++){var jj=NB[q*4+s];if(jj>=0)v-=co[q*4+s]*P[jj];}Ap[q]=v;}
+ var pAp=0;for(q=0;q<m;q++)pAp+=P[q]*Ap[q];var al=rz/(pAp||1e-30),rn=0;for(q=0;q<m;q++){psi[q]+=al*P[q];R[q]-=al*Ap[q];rn+=R[q]*R[q];}
+ if(Math.sqrt(rn)<1e-6*bn)break;var rz2=0;for(q=0;q<m;q++){z[q]=R[q]/dg[q];rz2+=R[q]*z[q];}var be=rz2/rz;rz=rz2;for(q=0;q<m;q++)P[q]=z[q]+be*P[q];}
+var u=new Float32Array(n*n),w=new Float32Array(n*n),sp=new Float32Array(m);function ps(x){return x<0?0:psi[x];}
+for(q=0;q<m;q++){k=list[q];var uu=(ps(NB[q*4+2])-ps(NB[q*4+3]))/(2*res)/Hk[q],vv=-(ps(NB[q*4])-ps(NB[q*4+1]))/(2*res)/Hk[q];u[k]=uu;w[k]=vv;sp[q]=Math.sqrt(uu*uu+vv*vv);}
+sp.sort();postMessage({job:d.job,u:u,v:w,p50:sp[m>>1]||0,p95:sp[Math.floor(m*0.95)]||0,it:it},[u.buffer,w.buffer]);};`;
+let ST_W=null;
+function stWorker(){if(ST_W!==null)return ST_W;try{const url=URL.createObjectURL(new Blob([ST_WORKER_SRC],{type:'text/javascript'}));ST_W=new Worker(url);
+  ST_W.onmessage=e=>stErgebnis(e.data);ST_W.onerror=()=>{ST_W=false;STR.err++;};}catch(e){ST_W=false;}return ST_W;}
+function stFenster(pl){
+  if(SHORE.kind==='poly'){const P_=SHORE.P;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P_){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.y);d=Math.max(d,p.y);}const size=Math.max(b-a,d-c)+80;return{x0:(a+b)/2-size/2,y0:(c+d)/2-size/2,size,fest:1};}
+  if(SHORE.kind==='small'){const size=SHORE.R*2+60;return{x0:SHORE.c[0]-size/2,y0:SHORE.c[1]-size/2,size,fest:1};}
+  if(SHORE.kind==='revier'){const klein=REVX&&REVX.W<20000&&REVX.H<20000,size=S.gfx==='niedrig'?3000:klein?5400:4000;
+    const sn=size/4,x0=Math.round((pl.x-size/2)/sn)*sn,y0=Math.round((pl.y-size/2)/sn)*sn;return{x0,y0,size,fest:0};}   // auf Raster gerastet → gleiche Fenster wiederverwendbar
+  return null;}
+function stNeu(fw,dir,key){
+  const n=Math.min(S.gfx==='niedrig'?90:130,Math.max(48,Math.round(fw.size/32)));
+  Object.assign(STR,{key,n,res:fw.size/n,x0:fw.x0,y0:fw.y0,dir,ph:1,i:0,wet:new Uint8Array(n*n),H:new Float32Array(n*n),F:new Float32Array(n*n),tv:REVX?(REVX.tileVer||0):0,t:performance.now()});
 }
 function stTick(dt){
-  if(!stAktiv()||STR.err>3){STR.cur=null;if(STR.p3)STR.p3.visible=false;return;}
+  STR.ftAvg=STR.ftAvg*0.95+Math.min(100,dt*1000)*0.05;
+  if(!stAktiv()||STR.err>3){if(STR.p3)STR.p3.visible=false;return;}
   const pl=P();if(!pl)return;
-  const soll=SHORE.kind+'|'+(SHORE.key||'')+'|'+Math.round(G.wind.W0/5)*5+'|'+Math.round(Number(S.tws)||8);
-  const c=STR.cur,weg=SHORE.kind==='revier'&&STR.n&&Math.hypot(pl.x-(STR.x0+STR.n*STR.res/2),pl.y-(STR.y0+STR.n*STR.res/2))>STR.n*STR.res*0.28;
-  const kach=SHORE.kind==='revier'&&REVX&&(REVX.tileVer||0)!==STR.tv&&STR.ph===0&&performance.now()-STR.t>6000;
-  if(soll!==STR.key||(weg&&STR.ph===0)||kach){STR.key=soll;stNeu(pl);}
-  const t0=performance.now(),n=STR.n,res=STR.res;
-  if(STR.ph===1){const dir=Math.round(STR.W0/5)*5;
-    while(STR.i<n*n&&performance.now()-t0<3){const k=STR.i,i=k%n,j=(k/n)|0,x=STR.x0+(i+.5)*res,y=STR.y0+(j+.5)*res;
-      const v=akZelle(x,y,STR.W0,dir);if(v!==null){STR.wet[k]=1;STR.F[k]=clamp(1-v,0.2,1.25);
-        if(STR.kind==='revier'){const q=SHORE.realOf(x,y);STR.H[k]=Math.max(1,-revZ(q[0],q[1]));}}
+  const fw=stFenster(pl);if(!fw){STR.cur=null;return;}
+  const dir=(Math.round(G.wind.W0/10)*10+360)%360,key=SHORE.kind+'|'+(SHORE.key||'')+'|'+Math.round(fw.x0)+'|'+Math.round(fw.y0)+'|'+dir;
+  if(key!==STR.key){
+    const hit=STR.cache.get(key);
+    if(hit){STR.key=key;STR.cur=hit;STR.ph=0;STR.parts=null;}
+    else if(STR.ph!==1&&STR.ph!==2){stNeu(fw,dir,key);}
+  } else if(STR.ph===0&&STR.cur&&!STR.cur.nach&&SHORE.kind==='revier'&&REVX&&(REVX.tileVer||0)!==STR.cur.tv&&performance.now()-STR.cur.t>15000){
+    // einmal nachrechnen, falls beim ersten Mal noch Kacheln fehlten
+    STR.cache.delete(key);stNeu(fw,dir,key);STR.nach=1;
+  }
+  if(STR.ph===1){const t0=performance.now(),n=STR.n,res=STR.res,bud=STR.ftAvg>24?0.8:1.6,W0=STR.dir;
+    while(STR.i<n*n&&performance.now()-t0<bud){const k=STR.i,i=k%n,j=(k/n)|0,x=STR.x0+(i+.5)*res,y=STR.y0+(j+.5)*res;let wetk=0,depth=1,v0;
+      if(SHORE.kind==='revier'){const q=SHORE.realOf(x,y),z=revZ(q[0],q[1]);if(z<-0.3){wetk=1;depth=Math.max(1,-z);}}
+      else{v0=akZelle(x,y,W0,W0);wetk=v0!==null?1:0;}
+      if(wetk){STR.wet[k]=1;STR.H[k]=depth;
+        // Abdeckung nur auf jeder 2. Zelle abtasten (teuer), Rest übernimmt den Nachbarn
+        if((i&1)===0&&(j&1)===0){const v=v0!==undefined?v0:akZelle(x,y,W0,W0);STR.F[k]=clamp(1-(v===null?0:v),0.2,1.25);}
+        else STR.F[k]=-1;}
       STR.i++;}
-    if(STR.i>=n*n)stAufbau();}
-  else if(STR.ph===3){while(STR.ph===3&&performance.now()-t0<4)stCG(12);}
+    if(STR.i>=n*n)stAbschicken();}
   stTeilchen(dt);
 }
-function stAufbau(){
-  const n=STR.n,res=STR.res,wet=STR.wet,H=STR.H;
-  if(STR.kind!=='revier'){ // Tiefe aus Uferabstand (Chamfer-Distanz)
-    const D=new Float32Array(n*n);for(let k=0;k<n*n;k++)D[k]=wet[k]?1e9:0;
+function stAbschicken(){
+  const n=STR.n,wet=STR.wet,H=STR.H,F=STR.F;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(!wet[k]||F[k]>=0)continue;const k0=(j&~1)*n+(i&~1);let f=F[k0];
+    if(!(f>=0)){f=1;for(const kk of [k-1,k-n,k-n-1,k+1,k+n])if(kk>=0&&kk<n*n&&F[kk]>=0){f=F[kk];break;}}F[k]=f;}
+  if(SHORE.kind!=='revier'){const D=new Float32Array(n*n);for(let k=0;k<n*n;k++)D[k]=wet[k]?1e9:0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(!wet[k])continue;let d=D[k];if(i>0)d=Math.min(d,D[k-1]+1);if(j>0)d=Math.min(d,D[k-n]+1);if(i>0&&j>0)d=Math.min(d,D[k-n-1]+1.414);if(i<n-1&&j>0)d=Math.min(d,D[k-n+1]+1.414);D[k]=d;}
     for(let j=n-1;j>=0;j--)for(let i=n-1;i>=0;i--){const k=j*n+i;if(!wet[k])continue;let d=D[k];if(i<n-1)d=Math.min(d,D[k+1]+1);if(j<n-1)d=Math.min(d,D[k+n]+1);if(i<n-1&&j<n-1)d=Math.min(d,D[k+n+1]+1.414);if(i>0&&j<n-1)d=Math.min(d,D[k+n-1]+1.414);D[k]=d;}
-    for(let k=0;k<n*n;k++)if(wet[k])H[k]=clamp(1+0.04*Math.min(D[k],1e5)*res,1,14);}
-  const id=new Int32Array(n*n).fill(-1),list=[];for(let k=0;k<n*n;k++)if(wet[k]){id[k]=list.length;list.push(k);}
-  const m=list.length;if(m<20){STR.ph=0;STR.cur=null;return;}
-  const W=STR.tws*KN,ang=(STR.W0+180)*DEG,ex=Math.sin(ang),ey=Math.cos(ang);
-  const Hk=new Float64Array(m),tH=new Float64Array(m),NB=new Int32Array(m*4),ED=new Uint8Array(m*4);
-  for(let q=0;q<m;q++){const k=list[q];Hk[q]=H[k];const f=STR.F[k];tH[q]=1.2*1.3e-3*(W*f)*(W*f)/1000/H[k];
-    const i=k%n,j=(k/n)|0,nb=[[i+1,j],[i-1,j],[i,j+1],[i,j-1]];
-    nb.forEach(([a,b],s)=>{if(a<0||b<0||a>=n||b>=n){NB[q*4+s]=-1;ED[q*4+s]=1;}else NB[q*4+s]=id[b*n+a];});}
-  const rhs=new Float64Array(m),co=new Float64Array(m*4),dg=new Float64Array(m),r=6e-4;
-  for(let q=0;q<m;q++){const g=s=>{const p=NB[q*4+s];return p<0?tH[q]:tH[p];};
-    rhs[q]=((g(0)-g(1))*ey-(g(2)-g(3))*ex)/(2*res);
-    for(let s=0;s<4;s++){if(ED[q*4+s])continue;const p=NB[q*4+s],hf=p<0?Hk[q]:0.5*(Hk[q]+Hk[p]),a=r/(hf*hf)/(res*res);co[q*4+s]=a;dg[q]+=a;}
-    if(dg[q]===0)dg[q]=1e-12;dg[q]*=1.000001;}
-  const R=Float64Array.from(rhs),z=new Float64Array(m),p=new Float64Array(m);let bn=0;for(let q=0;q<m;q++){bn+=rhs[q]*rhs[q];z[q]=R[q]/dg[q];p[q]=z[q];}
-  let rz=0;for(let q=0;q<m;q++)rz+=R[q]*z[q];
-  Object.assign(STR,{ph:3,m,list,Hk,NB,co,dg,psi:new Float64Array(m),R,z,p,Ap:new Float64Array(m),rz,bn:Math.sqrt(bn)||1,it:0});
+    for(let k=0;k<n*n;k++)if(wet[k])H[k]=clamp(1+0.04*Math.min(D[k],1e5)*STR.res,1,14);}
+  const ang=(STR.dir+180)*DEG,job={job:STR.key,n,res:STR.res,wet,H,F,ex:Math.sin(ang),ey:Math.cos(ang)};
+  STR.meta={key:STR.key,n,res:STR.res,x0:STR.x0,y0:STR.y0,wet,tv:STR.tv,t:performance.now()};STR.ph=2;
+  const w=stWorker();if(w){w.postMessage(job);}else{ // Ersatz ohne Worker: einmal rechnen (selten)
+    try{let out=null;const fake={postMessage:o=>{out=o;}};(new Function('postMessage',ST_WORKER_SRC.replace('onmessage=function(e)','return function(e)')))(fake.postMessage)({data:job});if(out)stErgebnis(out);}catch(e){STR.err++;STR.ph=0;}}
 }
-function stCG(k){
-  const {m,NB,co,dg,psi,R,z,p,Ap}=STR;
-  for(let s=0;s<k;s++){
-    for(let q=0;q<m;q++){let v=dg[q]*p[q];for(let t=0;t<4;t++){const j=NB[q*4+t];if(j>=0)v-=co[q*4+t]*p[j];}Ap[q]=v;}
-    let pAp=0;for(let q=0;q<m;q++)pAp+=p[q]*Ap[q];const al=STR.rz/(pAp||1e-30);let rn=0;
-    for(let q=0;q<m;q++){psi[q]+=al*p[q];R[q]-=al*Ap[q];rn+=R[q]*R[q];}
-    STR.it++;if(Math.sqrt(rn)<1e-6*STR.bn||STR.it>2500){stFertig();return;}
-    let rz2=0;for(let q=0;q<m;q++){z[q]=R[q]/dg[q];rz2+=R[q]*z[q];}const be=rz2/STR.rz;STR.rz=rz2;for(let q=0;q<m;q++)p[q]=z[q]+be*p[q];}
-}
-function stFertig(){
-  const {n,res,list,Hk,NB,psi,m}=STR,u=new Float32Array(n*n),v=new Float32Array(n*n),sp=[];
-  const ps=j=>j<0?0:psi[j];
-  for(let q=0;q<m;q++){const k=list[q];
-    const yN=NB[q*4+2],yS=NB[q*4+3],xE=NB[q*4],xW=NB[q*4+1];
-    const uu=(ps(yN)-ps(yS))/(2*res)/Hk[q],vv=-(ps(xE)-ps(xW))/(2*res)/Hk[q];u[k]=uu;v[k]=vv;sp.push(Math.hypot(uu,vv));}
-  sp.sort((a,b)=>a-b);
-  STR.cur={u,v,n,res,x0:STR.x0,y0:STR.y0,p50:sp[m>>1]||0,p95:sp[Math.floor(m*0.95)]||0,wet:STR.wet};
-  STR.ph=0;STR.parts=null;STR.psi=STR.R=STR.z=STR.p=STR.Ap=null;
+function stErgebnis(d){
+  const m=STR.meta;if(!m||d.job!==m.key){return;}
+  STR.ph=0;if(d.leer){STR.cur=null;return;}
+  const c={u:d.u,v:d.v,n:m.n,res:m.res,x0:m.x0,y0:m.y0,wet:m.wet,p50:d.p50,p95:d.p95,tv:m.tv,t:m.t,nach:STR.nach};STR.nach=0;
+  STR.cache.set(m.key,c);if(STR.cache.size>8){const k0=STR.cache.keys().next().value;STR.cache.delete(k0);}
+  if(STR.key===m.key){STR.cur=c;STR.parts=null;}
 }
 function stVel(x,y){const c=STR.cur;if(!c)return null;const fx=(x-c.x0)/c.res-0.5,fy=(y-c.y0)/c.res-0.5,i=Math.floor(fx),j=Math.floor(fy);
-  if(i<0||j<0||i>=c.n-1||j>=c.n-1)return null;const tx=fx-i,ty=fy-j,k=j*c.n+i,n=c.n,U=c.u,V=c.v;
-  return [(U[k]*(1-tx)+U[k+1]*tx)*(1-ty)+(U[k+n]*(1-tx)+U[k+n+1]*tx)*ty,(V[k]*(1-tx)+V[k+1]*tx)*(1-ty)+(V[k+n]*(1-tx)+V[k+n+1]*tx)*ty];}
-function curX(b){if(!STR.cur)return CUR[0];const w=stVel(b.x,b.y);return CUR[0]+(w?w[0]*stFak():0);}
-function curY(b){if(!STR.cur)return CUR[1];const w=stVel(b.x,b.y);return CUR[1]+(w?w[1]*stFak():0);}
+  if(i<0||j<0||i>=c.n-1||j>=c.n-1)return null;const tx=fx-i,ty=fy-j,k=j*c.n+i,n=c.n,U=c.u,V=c.v,s=stSkal();
+  return [((U[k]*(1-tx)+U[k+1]*tx)*(1-ty)+(U[k+n]*(1-tx)+U[k+n+1]*tx)*ty)*s,((V[k]*(1-tx)+V[k+1]*tx)*(1-ty)+(V[k+n]*(1-tx)+V[k+n+1]*tx)*ty)*s];}
+function curX(b){if(!STR.cur||!stAktiv())return CUR[0];const w=stVel(b.x,b.y);return CUR[0]+(w?w[0]:0);}
+function curY(b){if(!STR.cur||!stAktiv())return CUR[1];const w=stVel(b.x,b.y);return CUR[1]+(w?w[1]:0);}
 function stWet(x,y){const c=STR.cur;const i=Math.floor((x-c.x0)/c.res),j=Math.floor((y-c.y0)/c.res);return i>=0&&j>=0&&i<c.n&&j<c.n&&c.wet[j*c.n+i]===1;}
-/* Teilchen: Karte (Zeitraffer 10 min pro Sekunde) und Wasser rund ums Boot (Zeitraffer 60×) */
+/* Teilchen: Karte (Zeitraffer 10 min pro Sekunde) und Wasser rund ums Boot (60×). Weniger Teilchen, wenn das Spiel schwer läuft. */
 function stTeilchen(dt){
   const c=STR.cur;const zeig=S.stromKarte&&S.stromKarte!=='aus';if(!c||!zeig||dt<=0){if(STR.p3)STR.p3.visible=false;return;}
-  const L=c.n*c.res,N=S.gfx==='niedrig'?350:700;
-  const neu=o=>{for(let t=0;t<20;t++){const x=c.x0+Math.random()*L,y=c.y0+Math.random()*L;if(stWet(x,y)){o.x=x;o.y=y;o.a=0;o.l=4+Math.random()*6;return;}}o.l=0;};
-  if(!STR.parts||STR.parts.length!==N){STR.parts=[];for(let i=0;i<N;i++){const o={};neu(o);o.a=Math.random()*o.l;STR.parts.push(o);}}
+  const last=STR.ftAvg>28?0.5:STR.ftAvg>21?0.75:1,L=c.n*c.res,N=Math.round((S.gfx==='niedrig'?220:420)*last),sk=stSkal(),ref=Math.max(0.004,c.p95*sk);
+  const neu=o=>{for(let t=0;t<12;t++){const x=c.x0+Math.random()*L,y=c.y0+Math.random()*L;if(stWet(x,y)){o.x=x;o.y=y;o.a=0;o.l=4+Math.random()*6;return;}}o.l=0;};
+  if(!STR.parts)STR.parts=[];while(STR.parts.length<N){const o={};neu(o);o.a=Math.random()*o.l;STR.parts.push(o);}if(STR.parts.length>N)STR.parts.length=N;
   const tl=600*dt;
-  for(const o of STR.parts){o.a+=dt;const w=stVel(o.x,o.y);if(!w||o.a>o.l){neu(o);continue;}o.x+=w[0]*tl;o.y+=w[1]*tl;o.u=w[0];o.v=w[1];if(!stWet(o.x,o.y))neu(o);}
-  if(S.stromKarte==='wasser')stWasser(dt);else if(STR.p3)STR.p3.visible=false;
+  for(const o of STR.parts){o.a+=dt;const w=stVel(o.x,o.y);if(!w||o.a>o.l){neu(o);continue;}o.x+=w[0]*tl;o.y+=w[1]*tl;o.k=clamp(Math.hypot(w[0],w[1])/ref,0,1);o.ux=w[0];o.uy=w[1];if(!stWet(o.x,o.y))neu(o);}
+  if(S.stromKarte==='wasser')stWasser(dt,last,ref);else if(STR.p3)STR.p3.visible=false;
 }
-function stWasser(dt){
-  const pl=P();const N=S.gfx==='niedrig'?260:600,R=220;
-  if(!STR.p3){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(N*6),3));
-    STR.p3=new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.85,depthWrite:false,fog:false}));STR.p3.frustumCulled=false;STR.p3.renderOrder=7;scene.add(STR.p3);STR.q3=[];}
-  const Q=STR.q3;const neu=o=>{const a=Math.random()*6.283,r=Math.sqrt(Math.random())*R;o.x=pl.x+Math.cos(a)*r;o.y=pl.y+Math.sin(a)*r;o.a=0;o.l=2+Math.random()*3;};
+function stWasser(dt,last,ref){
+  const pl=P(),NMAX=S.gfx==='niedrig'?220:420,N=Math.round(NMAX*last),R=200;
+  if(!STR.p3){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(NMAX*6),3));g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(NMAX*6),3));
+    STR.p3=new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.85,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));STR.p3.frustumCulled=false;STR.p3.renderOrder=7;scene.add(STR.p3);STR.q3=[];}
+  const Q=STR.q3;const neu=o=>{const a=Math.random()*6.283,r=Math.sqrt(Math.random())*R;o.x=pl.x+Math.cos(a)*r;o.y=pl.y+Math.sin(a)*r;o.a=0;o.l=2+Math.random()*3;o.h=0.3;};
   while(Q.length<N){const o={};neu(o);o.a=Math.random()*o.l;Q.push(o);}
-  const now=waterMat.uniforms.uT.value,gf=gustAt(pl.x,-pl.y),pos=STR.p3.geometry.attributes.position,col=STR.p3.geometry.attributes.color,sc=c=>clamp(c/Math.max(0.004,STR.cur.p95),0,1);
+  STR.tick++;const now=waterMat.uniforms.uT.value,gf=gustAt(pl.x,-pl.y),pos=STR.p3.geometry.attributes.position,col=STR.p3.geometry.attributes.color;
   for(let i=0;i<N;i++){const o=Q[i];o.a+=dt;let w=stVel(o.x,o.y);if(!w||o.a>o.l||Math.hypot(o.x-pl.x,o.y-pl.y)>R*1.15||!stWet(o.x,o.y)){neu(o);w=stVel(o.x,o.y)||[0,0];}
-    o.x+=w[0]*60*dt;o.y+=w[1]*60*dt;const s=Math.hypot(w[0],w[1]),len=5+sc(s)*14,ux=s>1e-6?w[0]/s:0,uy=s>1e-6?w[1]/s:0,fade=Math.sin(Math.PI*clamp(o.a/o.l,0,1));
-    const xa=o.x-ux*len,ya=o.y-uy*len;pos.setXYZ(i*2,xa,Math.max(0,waveSurf(xa,-ya,now,gf))+0.3,-ya);pos.setXYZ(i*2+1,o.x,Math.max(0,waveSurf(o.x,-o.y,now,gf))+0.3,-o.y);const k=sc(s),fd=0.35+0.65*fade;const r_=(0.6+0.4*k)*fd,g_=(0.95-0.15*k)*fd,b_=(1-0.65*k)*fd;col.setXYZ(i*2,r_*0.15,g_*0.15,b_*0.15);col.setXYZ(i*2+1,r_,g_,b_);}
-  pos.needsUpdate=true;col.needsUpdate=true;STR.p3.visible=true;STR.p3.material.blending=THREE.AdditiveBlending;
+    o.x+=w[0]*60*dt;o.y+=w[1]*60*dt;if(((i+STR.tick)&3)===0)o.h=Math.max(0,waveSurf(o.x,-o.y,now,gf))+0.3;   // Wellenhöhe nur jedes 4. Bild je Teilchen
+    const s=Math.hypot(w[0],w[1]),k=clamp(s/ref,0,1),len=5+k*14,ux=s>1e-6?w[0]/s:0,uy=s>1e-6?w[1]/s:0,fade=Math.sin(Math.PI*clamp(o.a/o.l,0,1)),fd=0.35+0.65*fade;
+    pos.setXYZ(i*2,o.x-ux*len,o.h,-(o.y-uy*len));pos.setXYZ(i*2+1,o.x,o.h,-o.y);const r_=(0.6+0.4*k)*fd,g_=(0.95-0.15*k)*fd,b_=(1-0.65*k)*fd;col.setXYZ(i*2,r_*0.15,g_*0.15,b_*0.15);col.setXYZ(i*2+1,r_,g_,b_);}
+  STR.p3.geometry.setDrawRange(0,N*2);pos.needsUpdate=true;col.needsUpdate=true;STR.p3.visible=true;
 }
 function stMapDraw(x,mp){
-  const c=STR.cur;if(!c||!STR.parts||!S.stromKarte||S.stromKarte==='aus')return;
-  x.save();x.lineWidth=1.3;x.lineCap='round';const ref=Math.max(0.004,c.p95);
-  for(const o of STR.parts){if(o.u==null||!o.l)continue;const s=Math.hypot(o.u,o.v),k=clamp(s/ref,0,1),len=50+170*k;
-    const p=mp(o.x,o.y),q=mp(o.x-o.u/(s||1)*len,o.y-o.v/(s||1)*len);const f=Math.sin(Math.PI*clamp(o.a/o.l,0,1));
-    x.strokeStyle=`hsla(${200-150*k},90%,${62+15*k}%,${0.12+0.5*f})`;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(p[0],p[1]);x.stroke();}
+  const c=STR.cur;if(!c||!STR.parts||!S.stromKarte||S.stromKarte==='aus'||!stAktiv())return;
+  x.save();x.lineWidth=1.3;x.lineCap='round';
+  for(let b=0;b<5;b++){x.strokeStyle=`hsla(${200-150*(b/4)},90%,${62+15*(b/4)}%,0.55)`;x.beginPath();
+    for(const o of STR.parts){if(o.ux==null||!o.l)continue;if(Math.min(4,Math.floor(o.k*5))!==b)continue;const s=Math.hypot(o.ux,o.uy)||1,len=50+170*o.k,p=mp(o.x,o.y),q=mp(o.x-o.ux/s*len,o.y-o.uy/s*len);x.moveTo(q[0],q[1]);x.lineTo(p[0],p[1]);}
+    x.stroke();}
   x.restore();
 }
-function stText(){const c=STR.cur;if(!c||!stAktiv())return '';return ' · Strömung bis '+(c.p95*stFak()*100).toFixed(1).replace('.',',')+' cm/s';}
+function stText(){const c=STR.cur;if(!c||!stAktiv())return '';return ' · Strömung bis '+(c.p95*stSkal()*100).toFixed(1).replace('.',',')+' cm/s';}
 var MAPROT=0;
 function drawMap(){
   const dpr=Math.min(2,window.devicePixelRatio||1);const W=mapCv.clientWidth,H=mapCv.clientHeight;if(!W)return;
