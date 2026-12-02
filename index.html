@@ -57,7 +57,9 @@ body{background:var(--water);color:var(--ink);font-family:var(--f-body);font-siz
 .mapz #mapZhome{font-size:13px;margin-top:3px}
 #mapBeam{font-size:13px;margin-top:3px}#mapBeam.on{background:#ffd23f;color:#111}.mapz button.on{background:rgba(63,208,138,.38);border-color:#3fd08a}
 .mapz span{font-size:9px;line-height:1;color:var(--ink);text-shadow:0 0 3px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
-.mapfoot{font-size:11px;color:var(--ink-dim);display:flex;justify-content:space-between;gap:6px;padding:3px 1px 0;font-variant-numeric:tabular-nums}
+.mapfoot{font-size:11px;color:var(--ink-dim);display:flex;justify-content:space-between;gap:6px;padding:3px 1px 0;font-variant-numeric:tabular-nums;width:0;min-width:100%}
+.mapfoot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mapbox{width:max-content}
 .tools{display:flex;gap:4px}
 .tbtn{font-family:var(--f-display);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--plate);border:1px solid var(--rule);border-radius:6px;padding:3px 7px;cursor:pointer}
 .tbtn:hover{border-color:var(--ink-dim)}
@@ -8261,7 +8263,8 @@ $('mapZin').addEventListener('click',e=>{e.stopPropagation();if(mz.free)mapZoomA
 $('mapZout').addEventListener('click',e=>{e.stopPropagation();if(mz.free)mapZoomAt(mz.z/2);else mapZset(mz.z/2);});
 $('mapZhome').addEventListener('click',e=>{e.stopPropagation();mapHome();});
 $('mapBeam').addEventListener('click',e=>{e.stopPropagation();beamToggle();});
-{const ptr=new Map();let pin=null,lastTap=0,moved=0,tx=0,ty=0;
+var MAPPTR=null;function mapDrag(){return !!(MAPPTR&&MAPPTR.size);}
+{const ptr=new Map();MAPPTR=ptr;let pin=null,lastTap=0,moved=0,tx=0,ty=0;
   const rel=(cx,cy)=>{const r=mapCv.getBoundingClientRect();const k=mapCv.clientWidth/(r.width||1);return [(cx-r.left)*k,(cy-r.top)*k];};
   mapCv.addEventListener('pointerdown',e=>{e.preventDefault();try{mapCv.setPointerCapture(e.pointerId);}catch(_){}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;[tx,ty]=rel(e.clientX,e.clientY);
     if(ptr.size===2){const [a,b]=[...ptr.values()];const [cx,cy]=rel((a.x+b.x)/2,(a.y+b.y)/2);pin={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:mz.z,cx,cy};}});
@@ -8300,14 +8303,15 @@ function akNeu(pl){const W0=G.wind.W0,dir=Math.round(G.wind.cur/5)*5;let x0,y0,s
 function akTick(){
   if(AK.err>3||!akZeigen()){if(AK.mesh)AK.mesh.visible=false;return;}
   const pl=P();if(!pl)return;const n=AK.n;
-  const soll=SHORE.kind+'|'+(SHORE.key||'')+'|'+Math.round(G.wind.W0)+'|'+(SHORE.kind==='revier'?'':Math.round(G.wind.cur/5)*5);
+  const soll=SHORE.kind+'|'+(SHORE.key||'')+'|'+Math.round(G.wind.W0)+'|'+(SHORE.kind==='revier'?'':Math.round(G.wind.cur/10)*10);
   const weg=SHORE.kind==='revier'&&n&&Math.hypot(pl.x-(AK.x0+n*AK.res/2),pl.y-(AK.y0+n*AK.res/2))>n*AK.res*0.28;
-  const kachelnNeu=SHORE.kind==='revier'&&REVX&&(REVX.tileVer||0)!==AK.tv&&AK.i>=n*n&&performance.now()-AK.t>4000;
-  if(soll!==AK.key||weg||kachelnNeu||!AK.cv){AK.key=soll;akNeu(pl);}
+  const kachelnNeu=SHORE.kind==='revier'&&REVX&&(REVX.tileVer||0)!==AK.tv&&AK.i>=n*n&&performance.now()-AK.t>15000&&!AK.nach;   // nur einmal nachrechnen
+  if(soll!==AK.key||weg||kachelnNeu||!AK.cv){AK.nach=kachelnNeu&&soll===AK.key&&!weg;AK.key=soll;akNeu(pl);}
   if(AK.i<AK.n*AK.n){const D=AK.img.data,t0=performance.now(),N=AK.n;
-    while(AK.i<N*N&&performance.now()-t0<4){const i=AK.i%N,j=(AK.i/N)|0;const x=AK.x0+(i+0.5)*AK.res,y=AK.y0+(N-j-0.5)*AK.res;
+    const bud=STR.ftAvg>28?1:STR.ftAvg>20?2:3;AK.busy=1;
+    while(AK.i<N*N&&performance.now()-t0<bud){const i=AK.i%N,j=(AK.i/N)|0;const x=AK.x0+(i+0.5)*AK.res,y=AK.y0+(N-j-0.5)*AK.res;
       akFarbe(akZelle(x,y,AK.W0,AK.dir),D,AK.i*4);AK.i++;}
-    if(AK.i>=N*N||(AK.i%(N*12))<40){AK.cx.putImageData(AK.img,0,0);AK.ver++;}}
+    if(AK.i>=N*N||(AK.i%(N*40))<60){AK.cx.putImageData(AK.img,0,0);AK.ver++;}}else AK.busy=0;
   akWasser();}
 function akWasser(){
   const an=S.abdeckKarte==='wasser'&&AK.cv&&AK.i>0;
@@ -8377,7 +8381,7 @@ function stTick(dt){
     // einmal nachrechnen, falls beim ersten Mal noch Kacheln fehlten
     STR.cache.delete(key);stNeu(fw,dir,key);STR.nach=1;
   }
-  if(STR.ph===1){const t0=performance.now(),n=STR.n,res=STR.res,bud=STR.ftAvg>24?0.8:1.6,W0=STR.dir;
+  if(STR.ph===1&&!(AK.busy&&akZeigen())){const t0=performance.now(),n=STR.n,res=STR.res,bud=STR.ftAvg>28?0.6:STR.ftAvg>20?1.0:1.6,W0=STR.dir;
     while(STR.i<n*n&&performance.now()-t0<bud){const k=STR.i,i=k%n,j=(k/n)|0,x=STR.x0+(i+.5)*res,y=STR.y0+(j+.5)*res;let wetk=0,depth=1,v0;
       if(SHORE.kind==='revier'){const q=SHORE.realOf(x,y),z=revZ(q[0],q[1]);if(z<-0.3){wetk=1;depth=Math.max(1,-z);}}
       else{v0=akZelle(x,y,W0,W0);wetk=v0!==null?1:0;}
@@ -8446,7 +8450,7 @@ function stMapDraw(x,mp){
     x.stroke();}
   x.restore();
 }
-function stText(){const c=STR.cur;if(!c||!stAktiv())return '';return ' · Strömung bis '+(c.p95*stSkal()*100).toFixed(1).replace('.',',')+' cm/s';}
+function stText(){const c=STR.cur;if(!c||!stAktiv())return '';return ' · Strom ≤'+(c.p95*stSkal()*100).toFixed(1).replace('.',',')+' cm/s';}
 var MAPROT=0;
 function drawMap(){
   const dpr=Math.min(2,window.devicePixelRatio||1);const W=mapCv.clientWidth,H=mapCv.clientHeight;if(!W)return;
@@ -8637,7 +8641,7 @@ function render(dt,now){try{revTick();revFeuerTick();revNachtTick();revBrueckenT
   if(S.gfx==='hoch'||S.gfx==='ultra'){renderReflection();waterMat.uniforms.uUseRefl.value=1;}else waterMat.uniforms.uUseRefl.value=0;
   renderer.shadowMap.needsUpdate=S.gfx!=='niedrig';
   if(S.gfx==='ultra'){ANISO_T-=dt;if(ANISO_T<=0){ANISO_T=3;gfxAniso();}ppRender();}else renderer.render(scene,camera);
-  if(G.running&&!hudEl.hidden){G.hudT-=dt;if(G.hudT<=0){G.hudT=0.1;updateHud();}drawMap();}
+  if(G.running&&!hudEl.hidden){G.hudT-=dt;if(G.hudT<=0){G.hudT=0.1;updateHud();}G.mapT=(G.mapT||0)-dt;if(G.mapT<=0||mapDrag()){const ft=STR.ftAvg;G.mapT=ft>28?0.08:ft>20?0.05:0.033;drawMap();}}
 }
 function applyGfx(){const pr={ultra:2,hoch:2,mittel:1.5,niedrig:1}[S.gfx]||1.5;shadowQuality();ANISO_T=0;if(S.gfx!=='ultra')gfxAniso();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pr));
   const sh=S.gfx!=='niedrig';if(renderer.shadowMap.enabled!==sh){renderer.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});}
@@ -9318,6 +9322,20 @@ function addGrip(box,target,key,right){target.style.transformOrigin=right?'top r
   function save(){try{localStorage.setItem('regattakoje.uiscale',JSON.stringify(UIS));}catch(_){}}}
 addGrip(document.querySelector('.racebox'),document.querySelector('.tl'),'tl',false);
 addGrip(document.querySelector('.mapbox'),document.querySelector('.tr'),'tr',true);
+/* Minikarte frei in Breite und Höhe ziehen (Griff ⤢ unten links), Doppeltipp = Standardgröße */
+(function(){const box=document.querySelector('.mapbox'),g=box&&box.querySelector('.grip');if(!g)return;
+  const ng=g.cloneNode(true);ng.title='Ziehen: Breite und Höhe der Karte ändern · Doppeltipp = Standard';g.replaceWith(ng);
+  const apply=()=>{if(UIS.mapW&&UIS.mapH){mapCv.style.width=UIS.mapW+'px';mapCv.style.height=UIS.mapH+'px';}else{mapCv.style.width='';mapCv.style.height='';}
+    const s=UIS.tr||1;document.querySelector('.tr').style.transform=s===1?'':'scale('+s+')';};apply();
+  const save=()=>{try{localStorage.setItem('regattakoje.uiscale',JSON.stringify(UIS));}catch(_){}};
+  let st=null,lastTap=0;
+  ng.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();
+    if(now-lastTap<300){delete UIS.mapW;delete UIS.mapH;UIS.tr=1;apply();save();st=null;return;}lastTap=now;try{ng.setPointerCapture(e.pointerId);}catch(_){}
+    const sc=UIS.tr||1;st={x:e.clientX,y:e.clientY,w:mapCv.clientWidth,h:mapCv.clientHeight,sc};});
+  ng.addEventListener('pointermove',e=>{if(!st)return;const dx=(st.x-e.clientX)/st.sc,dy=(e.clientY-st.y)/st.sc;
+    UIS.mapW=Math.round(clamp(st.w+dx,90,Math.min(760,innerWidth*0.92/st.sc)));UIS.mapH=Math.round(clamp(st.h+dy,80,Math.min(760,innerHeight*0.8/st.sc)));apply();});
+  const end=()=>{if(st){st=null;save();}};ng.addEventListener('pointerup',end);ng.addEventListener('pointercancel',end);
+  window.addEventListener('resize',()=>{if(UIS.mapW&&(UIS.mapW>innerWidth*0.95||UIS.mapH>innerHeight*0.85)){UIS.mapW=Math.min(UIS.mapW,Math.round(innerWidth*0.9));UIS.mapH=Math.min(UIS.mapH,Math.round(innerHeight*0.8));apply();}});})();
 
 /* ================= Schilfgürtel ================= */
 var REEDG=null;
