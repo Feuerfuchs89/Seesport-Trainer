@@ -10288,12 +10288,16 @@ function zkSegelBild(art,nr,werb,spiegel){const key=[art,nr,werb,spiegel?1:0].jo
 function zkHolzBild(){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#c4c4c4';c.fillRect(0,0,512,128);let q=7;const z=()=>(q=(q*16807)%2147483647)/2147483647;
   for(let i=0;i<150;i++){const y=z()*128,a=2+z()*5,f=1+Math.floor(z()*2),ph=z()*6.283,d=z()<0.6;c.strokeStyle=d?'rgba(40,14,8,'+(0.10+z()*0.25)+')':'rgba(255,226,196,'+(0.08+z()*0.2)+')';c.lineWidth=0.6+z()*1.8;for(const o of [-128,0,128]){c.beginPath();for(let x=0;x<=512;x+=16){const yy=y+o+a*Math.sin(x/512*6.283*f+ph);x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
-/* Spinnaker schwarz mit roten Lieken und roten Schothornfächern */
+/* Spinnaker der Hexe: rot-schwarze Kopfbahnen, schwarze Mittelspitze, Fächer aus beiden Schothörnern */
 let ZK_SPIT=null;
-function zkSpiTex(){if(ZK_SPIT)return ZK_SPIT;const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),d=c.createImageData(N,N);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+0.5)/N,v=1-(j+0.5)/N,ux=Math.min(u,1-u),r=Math.hypot(ux*1.25,v),rot=(ux<0.085+0.10*v&&v<0.97)||r<0.24||v>0.90;
-    let na=Math.min(Math.abs(((v*6+0.35*ux)%1)-0.5),Math.abs(((u*5)%1)-0.5)*1.4);if(r<0.24)na=Math.abs(((Math.atan2(v,Math.max(ux,1e-4))/1.5708*7)%1)-0.5);const n=na<0.02?0.35:0,q=(j*N+i)*4,C=rot?[196,22,18]:[24,24,27];for(let k=0;k<3;k++)d.data[q+k]=C[k]*(1-n)+115*n;d.data[q+3]=255;}
-  c.putImageData(d,0,0);return (ZK_SPIT=new THREE.CanvasTexture(cv));}
+function zkSpiTex(){if(ZK_SPIT)return ZK_SPIT;const W=512,H=1024,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),d=c.createImageData(W,H),bahn=x=>(x>0.14&&x<0.42)||(x>0.58&&x<0.82);
+  const farbe=(u,v)=>{const x=2*Math.min(u,1-u),r=Math.hypot(x*1.9,v*5.2);let rot,n;
+    if(v>=0.4){rot=x<0.82?bahn(x):1-x>0.18*Math.pow(clamp((0.8-v)/0.4,0,1),0.75);if(v>0.965)rot=true;n=(v-0.4)*5.2;}
+    else{const xs=x*0.4/Math.max(v,1e-4),vm=v/Math.max(x,1e-4);rot=xs<1?bahn(xs):(vm>0.215&&vm<0.335)||(vm>0.04&&vm<0.14);if(r<0.36)rot=true;n=Math.min((0.4-v)*5.2,xs>1?(1-x)*1.9:9);if(r<0.38)n=Math.min(n,Math.abs((r/0.09)%1-0.5)*0.09);}
+    const C=rot?[214,34,30]:[30,33,36],k=(r<0.36?0.88:1)*(n<0.008?0.75:1);return [C[0]*k,C[1]*k,C[2]*k];};
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const s=[0,0,0];for(const a of [0.25,0.75])for(const b of [0.25,0.75]){const f=farbe((i+a)/W,1-(j+b)/H);for(let k=0;k<3;k++)s[k]+=f[k]/4;}
+    const q=(j*W+i)*4;d.data[q]=s[0];d.data[q+1]=s[1];d.data[q+2]=s[2];d.data[q+3]=255;}
+  c.putImageData(d,0,0);const t=new THREE.CanvasTexture(cv);t.anisotropy=8;return (ZK_SPIT=t);}
 const ZK_TUCH={'Großsegel':'gross','Besan':'besan','Fock':'fock'};
 function zkInit(T){if(T.zkFertig)return;T.zkFertig=1;const holz=zkHolzBild();
   for(const mt of T.mats){if(/^Mahagoni/.test(mt.name)){mt.map=holz;mt.color.set(/Ruder/.test(mt.name)?'#a8442c':'#8f3a26');}
