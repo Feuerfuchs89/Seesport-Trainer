@@ -1631,7 +1631,7 @@ var REV_ZK_LIEGE = null;
 function revZkLiegend() {
   if (REV_ZK_LIEGE) return Promise.resolve(REV_ZK_LIEGE);
   return modelLoad('zk').then(T => { if (!T) return null; if (REV_ZK_LIEGE) return REV_ZK_LIEGE; const g = new THREE.Group();
-    for (const nd of T.nodes) { if (/segel|^Besan$|^Fock$|Schwert$|Ruder|Pinne/.test(nd.name) && !/mast/i.test(nd.name)) continue; for (const p of nd.prims) { const m = new THREE.Mesh(p.g, p.mat); g.add(m); } }
+    for (const nd of T.nodes) { if (/segel|^Besan$|^Fock$|Schwert$|Ruder|Pinne|Riemen einzeln|Kleinteile|Schriftzug (Hexe|K 89|SPRENGER)/.test(nd.name) && !/mast/i.test(nd.name)) continue; for (const p of nd.prims) { const m = new THREE.Mesh(p.g, p.mat); g.add(m); } }
     g.position.y = 0; const w = new THREE.Group(); w.add(g);
     try { const mg = ixyMaske(T); if (mg) { const mk = new THREE.Mesh(mg, MASK); mk.renderOrder = 5; mk.userData.mask = true; w.add(mk); } } catch (e) { }   /* Wassermaske: das offene Boot steht sonst innen unter Wasser */ w.traverse(o => { o.userData.sznSkip = 1; }); return (REV_ZK_LIEGE = w); });
 }
@@ -4152,12 +4152,12 @@ const RIGS={
    stays:[[[0,22.0,1.65],[3.6,1.13,1.95]],[[0,22.0,1.65],[-3.6,1.13,1.95]],[[0,26.5,1.65],[2.2,1.13,8.8]],[[0,26.5,1.65],[-2.2,1.13,8.8]]],
    vaneY:29.2,sheet:[0,1.13,8.6],tiller:{type:'twin',x:1.7,z:8.95,y:1.08,len:1.1},mastTrap:null,deck:true,k:1,
    seats:[{role:'helm',z:8.2,gx:2.0,sitY:1.21,footX:1.5,footY:0.98},{role:'crew',z:6.4,gx:2.05,sitY:1.21,footX:1.5,footY:0.98}]},
- zk10:{hull:[{x:0,shape:'zk10'}],mastZ:-1.716,mastBase:-0.15,mastH:5.81,mastR:[0.032,0.045],boomH:1.07,
-   main:{type:'quad',gaff:true,tack:[0,0,0],throat:[0,2.7,0],peak:[0,5.85,1.15],clew:[0,0.05,2.74]},
-   mizzen:{mastZ:1.55,mastBase:-0.15,mastH:4.11,boomH:0.93,foot:2.22,tack:[0,0,0],throat:[0,2.05,0],peak:[0,4.54,0.91],clew:[0,0.05,2.22]},
-   jib:{T:[0,1.01,-3.72],H:[0,5.37,-1.71],fock:[0,0.7,-0.74],genua:[0,0.68,-0.38]},spi:'sym',
-   stays:[[[0,5.36,-1.716],[1.018,0.522,-0.95]],[[0,5.36,-1.716],[-1.018,0.522,-0.95]],[[0,3.41,1.55],[0.892,0.599,2.25]],[[0,3.41,1.55],[-0.892,0.599,2.25]]],
-   vaneY:5.75,sheet:[0,0.18,1.3],tiller:{type:'single',z:3.8,y:0.8,len:1.4},mastTrap:null,deck:false,k:1,
+ zk10:{hull:[{x:0,shape:'zk10'}],mastZ:-1.758,mastBase:-0.15,mastH:6.205,mastR:[0.032,0.045],boomH:0.855,boomMax:59,mizMax:55,jibMax:58,
+   main:{type:'quad',gaff:true,tack:[0,0,0],throat:[0,4.0,0.05],peak:[0,5.925,0.52],clew:[0,0.20,2.83]},
+   mizzen:{mastZ:1.446,mastBase:-0.15,mastH:5.22,boomH:0.97,foot:2.28,tack:[0,0,0],throat:[0,3.3,0.045],peak:[0,4.767,0.59],clew:[0,0.35,2.28]},
+   jib:{T:[0,0.985,-3.71],H:[0,5.36,-1.833],fock:[0,0.7,-0.74],genua:[0,0.72,-0.05]},spi:'sym',
+   stays:[1,-1].flatMap(s=>[[[0,5.55,-1.758],[s*0.96,0.6,-1.375]],[[0,4.62,1.446],[s*0.96,0.56,1.096]],[[0,4.62,1.446],[s*0.93,0.6,1.887]]]),
+   vaneY:6.12,sheet:[0,0.30,1.165],tiller:{type:'single',z:3.79,y:0.875,len:1.4},mastTrap:null,deck:false,k:1,
    seats:[{role:'helm',z:2.65,gx:0.62,sitY:0.6,footX:0.2,footY:-0.17},{role:'crew',z:2.0,gx:0.71,sitY:0.55,footX:0.3,footY:-0.17},{role:'crew',z:1.1,gx:0.77,sitY:0.51,footX:0.3,footY:-0.17},
      {role:'crew',z:0.3,gx:0.82,sitY:0.49,footX:0.3,footY:-0.17},{role:'crew',z:-0.45,gx:0.83,sitY:0.48,footX:0.3,footY:-0.17},{role:'crew',z:-1.6,gx:0.72,sitY:0.54,footX:0.25,footY:-0.17}]},
  ixylon:{hull:[{x:0,shape:'ixylon'}],mastZ:-0.87,mastBase:0.43,mastH:6.25,mastR:[0.035,0.06],boomH:1.08,
@@ -6959,14 +6959,14 @@ function addBowName(g,txt){const c=document.createElement('canvas');c.width=512;
       for(const [yy,v] of [[Ys-0.40,0],[Ys-0.18,1]]){const p=hullPt(sh,u,clamp((yy-Yk)/(Ys-Yk),0,1),0,sd);pos.push(p[0]+sd*0.012,p[1],p[2]);uv.push(sd>0?1-i/N:i/N,v);}}
     for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,mat);m.renderOrder=6;g.add(m);}}
+    const m=new THREE.Mesh(geo,mat);m.renderOrder=6;m.userData.bugname=1;g.add(m);}}
 function buildBoat(b){
   if(b.rib){buildRib(b);return;}
   const R=RIG(),cg=classGeo(CL.key);const g=new THREE.Group();g.rotation.order='YXZ';
   {const n0=g.children.length;for(const h of cg.hulls)g.add(h.sh.plank?new THREE.Mesh(hullPlanks(h,b.color),MAT.hullWood):new THREE.Mesh(hullColored(h,b.hullColor||(CL.key==='zk10'?zkHullCol(b):b.color)),MAT.hull));for(let q=n0;q<g.children.length;q++)g.children[q].userData.k6hide=1;}
   {const n0=g.children.length;addTransomCaps(g,cg,b);for(let q=n0;q<g.children.length;q++)g.children[q].userData.k6hide=1;}
   if(b.deco){const n0=g.children.length;addHullDeco(g,cg,b);for(let q=n0;q<g.children.length;q++)g.children[q].userData.skh=1;}
-  if(CL.key==='zk10')addBowName(g,b.human?b.name.toUpperCase():b.isPlayer?(DESIGN.name||'HEXE'):ZKNAMES[b.i%ZKNAMES.length]);
+  let zkName='';if(CL.key==='zk10'){zkName=b.human?b.name.toUpperCase():b.isPlayer?(DESIGN.name||'HEXE').trim().toUpperCase():ZKNAMES[b.i%ZKNAMES.length];b.zkName=zkName;addBowName(g,zkName);}
   const IXM=CL.key==='ixylon'?ixyMats(b):null;for(const d of cg.decks){const dm=new THREE.Mesh(d,IXM?IXM.deck:MAT.deck);dm.userData.skh=1;g.add(dm);}
   for(const mg of cg.masks){const mk=new THREE.Mesh(mg,MASK);mk.renderOrder=5;mk.userData.mask=true;g.add(mk);}
   if(cg.cockpit)g.add(new THREE.Mesh(cg.cockpit,IXM?IXM.cock:MAT.cockpit));
@@ -7003,7 +7003,7 @@ function buildBoat(b){
   if(R.jib){const jibP=new THREE.Group();jibP.position.copy(V3(R.jib.T));jibP.quaternion.copy(cg.jibQ);g.add(jibP);jibR=new THREE.Group();jibP.add(jibR);
     fock=new THREE.Mesh(cg.fock,MAT.jib);jibR.add(fock);{const Lf=V3(R.jib.H).distanceTo(V3(R.jib.T));const fu=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.055,Lf*0.94,8).translate(0,Lf*0.48,0),MAT.jib);fu.visible=false;jibP.add(fu);jibR.userData.furl=fu;}if(cg.genua){genua=new THREE.Mesh(cg.genua,MAT.jib);jibR.add(genua);}}
   let spiG=null;
-  if(R.spi==='sym'){spiG=new THREE.Group();spiG.position.set(0,0.3,R.mastZ);g.add(spiG);spiG.add(new THREE.Mesh(cg.spi,new THREE.MeshLambertMaterial({map:spiTex(b.spiColor||b.color),side:THREE.DoubleSide})));spiG.add(new THREE.Mesh(cg.pole,MAT.spar));}
+  if(R.spi==='sym'){spiG=new THREE.Group();spiG.position.set(0,0.3,R.mastZ);g.add(spiG);spiG.add(new THREE.Mesh(cg.spi,new THREE.MeshLambertMaterial({map:CL.key==='zk10'&&b.isPlayer&&!b.spiColor?zkSpiTex():spiTex(b.spiColor||b.color),side:THREE.DoubleSide})));spiG.add(new THREE.Mesh(cg.pole,MAT.spar));}
   if(R.spi==='genn'){spiG=new THREE.Group();g.add(spiG);spiG.add(new THREE.Mesh(cg.genn,new THREE.MeshLambertMaterial({map:spiTex(b.spiColor||b.color),side:THREE.DoubleSide})));}
   const T=R.tiller;const rud=[];const rx=T.type==='cat'?[1.0,-1.0]:T.type==='twin'?[T.x,-T.x]:T.type==='oar'?[]:[0];
   if(T.type==='oar'){const rp=new THREE.Group();rp.position.set(T.x,T.y,T.z);rp.rotation.z=-0.2;g.add(rp);rp.add(new THREE.Mesh(cg.oar,MAT.woodDark));rp.add(new THREE.Mesh(cg.bar,MAT.wood));rud.push(rp);}
@@ -8529,12 +8529,12 @@ function renderBoats(dt,now){
     m.heel+=(ss*heelT*DEG-m.heel)*Math.min(1,dt*1.8);if(m.ixyB)ixyBoardsUpd(b,m,dt);if(m.mothM)mothUpd(m);if(m.k6)k6Upd(b,m);
     g.rotation.z=m.heel+Math.atan((hst-hp)/(bw*2))*0.75;g.rotation.x=Math.atan((hb-hs)/(hl*2))*0.9;if(CL.key==='topcat')catHeelPivot(g,m,1.015);
     const flut=b.luff?(0.35+0.65*Math.abs(Math.sin(now*22+b.i))):1;
-    if(m.boomP){m.boomRot+=(-ss*(5+Math.max(b.trim,b.ease||0)*78)*DEG-m.boomRot)*Math.min(1,dt*4);m.boomP.rotation.y=m.boomRot;m.main.scale.x=(m.boomRot<0?-1:1)*flut;
-      const bl=R.main.type==='quad'?R.main.clew[2]:R.main.foot;const sp=m.sheet.geometry.attributes.position;sp.setXYZ(0,bl*0.97*Math.sin(m.boomRot),R.boomH-0.04,R.mastZ+bl*0.97*Math.cos(m.boomRot));sp.setXYZ(1,R.sheet[0],R.sheet[1],R.sheet[2]);sp.needsUpdate=true;}
+    if(m.boomP){m.boomRot+=(-ss*Math.min(R.boomMax||90,5+Math.max(b.trim,b.ease||0)*78)*DEG-m.boomRot)*Math.min(1,dt*4);m.boomP.rotation.y=m.boomRot;m.main.scale.x=(m.boomRot<0?-1:1)*flut;
+      const bl=R.main.type==='quad'?R.main.clew[2]:R.main.foot;const sp=m.sheet.geometry.attributes.position;sp.setXYZ(0,bl*0.97*Math.sin(m.boomRot),R.boomH+(m.zk?0.13:-0.04),R.mastZ+bl*0.97*Math.cos(m.boomRot));sp.setXYZ(1,R.sheet[0],R.sheet[1],R.sheet[2]);sp.needsUpdate=true;}
     else if(m.yardG){const ya=clamp(18+b.trim*75,18,90);m.boomRot+=(-ss*(90-ya)*DEG-m.boomRot)*Math.min(1,dt*1.2);m.yardG.rotation.y=m.boomRot;m.main.scale.z=flut;
       const hw=R.main.width/2,dy=R.main.yardH-R.main.drop,cs=Math.cos(m.boomRot),sn=Math.sin(m.boomRot);const vp=m.vsheets.geometry.attributes.position;
       vp.setXYZ(0,hw*cs,dy,R.mastZ-hw*sn);vp.setXYZ(1,1.55,1.0,R.mastZ-hw*sn>0?3.5:-1.5);vp.setXYZ(2,-hw*cs,dy,R.mastZ+hw*sn);vp.setXYZ(3,-1.55,1.0,R.mastZ+hw*sn>0?3.5:-1.5);vp.needsUpdate=true;}
-    if(m.jibR){m.jibRot+=(-ss*(CL.key==='zk10'?17+b.trim*50:7+b.trim*60)*DEG-m.jibRot)*Math.min(1,dt*5);m.jibR.rotation.y=m.jibRot;
+    if(m.jibR){m.jibRot+=(-ss*(CL.key==='zk10'?Math.min(R.jibMax,17+b.trim*50):7+b.trim*60)*DEG-m.jibRot)*Math.min(1,dt*5);m.jibR.rotation.y=m.jibRot;
       const hsVis=b.hsChange<=0||b.hsChange<3;m.fock.visible=hsVis&&b.headsail==='fock';if(m.genua)m.genua.visible=hsVis&&b.headsail==='genua';else m.fock.visible=true;
       m.furl=(m.furl||0)+((b.spi>0.5?1:(b.furl||0))-(m.furl||0))*Math.min(1,dt*2.2);const fk=m.furl;const kk=Math.max(0.02,1-fk*1.02);const sx=(m.jibRot<0?-1:1)*(fk>0.05?1:flut)*kk;m.fock.scale.set(sx,1,kk);if(m.genua)m.genua.scale.set(sx,1,kk);if(fk>0.96){m.fock.visible=false;if(m.genua)m.genua.visible=false;}
       const fu=m.jibR.userData.furl;if(fu){fu.visible=fk>0.25;fu.scale.set(0.5+0.5*fk,1,0.5+0.5*fk);}}
@@ -8543,7 +8543,7 @@ function renderBoats(dt,now){
       else{m.spiG.rotation.y=-clamp(tow,-30,30)*0.25*DEG;m.spiG.scale.set(ss*s2,Math.max(0.05,b.spi),s2);}}}
     if(m.skua)skuaUpd(b,m);
     m.vane.rotation.y=-(b.awa+180)*DEG;
-    if(m.mizP){m.mizRot=(m.mizRot||0)+(-ss*(4+b.trim*70)*DEG-(m.mizRot||0))*Math.min(1,dt*4);m.mizP.rotation.y=m.mizRot;m.mizMain.scale.x=(m.mizRot<0?-1:1)*flut;}
+    if(m.mizP){m.mizRot=(m.mizRot||0)+(-ss*Math.min(R.mizMax||90,4+b.trim*70)*DEG-(m.mizRot||0))*Math.min(1,dt*4);m.mizP.rotation.y=m.mizRot;m.mizMain.scale.x=(m.mizRot<0?-1:1)*flut;}
     if(m.zk)zkUpd(b,m);
     if(m.ixy)ixyUpd(b,m);
     if(m.lvX&&!m.imo)m.lvX.upd();
@@ -9101,7 +9101,7 @@ function rowStep(dt){
     if(!b.started&&G.t>=0)b.started=true;}
   if(G.t>-0.05&&G.t<dt+0.01&&!G.rowGo){G.rowGo=true;msg('„Los!“','good');}
   if(!G.over){const all=G.boats.every(b=>b.finished);if(all||(P().finished&&G.t-G.endT>25))showRowResults();}}
-const ROWCFG={zk10:{zs:[-2.11,-1.189,-0.219,0.738,1.707],len:3.75,inb:1.05,ty:0.05,cross:true,dz:-0.37,sitY:0.23,footY:-0.15,dip:22},
+const ROWCFG={zk10:{zs:[-2.174,-1.213,-0.260,0.698,1.688],ps:[[0.872,0.595],[1.002,0.484],[1.029,0.418],[1.013,0.397],[0.963,0.425]],sit:[0.445,0.345,0.27,0.24,0.25],foot:[0,-0.055,-0.075,-0.07,-0.03],len:3.7,inb:1.0,ty:0.05,cross:true,dz:-0.37,sitY:0.27,footY:-0.06,dip:20},
   viking:{zs:[-3.25,-1.55,1.85,3.65],len:4.6,inb:0.95,ty:-0.18,cross:false,dz:-0.65,sitY:0.34,footY:-0.18,dip:25}};
 const TUNICS=['#7a3b2a','#4a5a3a','#3a4a6a','#8a7a5a','#6b2f2f','#5a4636','#9a8a6a','#2f4f4f'];
 function vikingLook(){const female=Math.random()<0.15;return {female,viking:true,k:female?0.95:1.02,skin:pick(SKINS),hair:pick(['#5a3a1e','#8a5a2b','#c49a52','#d8b878','#2e2018','#a0522d']),eye:pick(EYES),
@@ -9116,14 +9116,16 @@ function rowGear(b){const m=b.m,g=m.g;const C=ROWCFG[CL.key];if(!C)return;
   const sh=HSHAPE[CL.key];const out=C.len-C.inb;const shaftG=new THREE.CylinderGeometry(0.022,0.032,C.len,6);shaftG.rotateZ(Math.PI/2);const bladeG=new THREE.BoxGeometry(C.len*0.17,0.016,CL.key==='viking'?0.13:0.15);
   const oars=[],rowers=[];
   for(const z of C.zs)for(const side of [1,-1]){const u=(z+sh.len/2)/sh.len;const [B,Ys]=sh.dims(u);
-    const piv=new THREE.Group();piv.position.set(side*B*0.99,Ys+C.ty,z);g.add(piv);const inner=new THREE.Group();piv.add(inner);
-    const s1=new THREE.Mesh(shaftG,MAT.wood);s1.position.x=side*(C.len/2-C.inb);inner.add(s1);const bl=new THREE.Mesh(bladeG,MAT.wood);bl.position.x=side*(out-C.len*0.085);inner.add(bl);
+    const piv=new THREE.Group();const iz=C.zs.indexOf(z);if(C.ps)piv.position.set(side*C.ps[iz][0],C.ps[iz][1],z);else piv.position.set(side*B*0.99,Ys+C.ty,z);g.add(piv);const inner=new THREE.Group();piv.add(inner);
+    const rn=CL.key==='zk10'&&MODELS.zk&&MODELS.zk.nodes.find(n=>n.name==='Riemen einzeln');
+    if(rn){for(const p of rn.prims){const o=new THREE.Mesh(p.g,p.mat);o.scale.x=side;o.castShadow=true;inner.add(o);}}
+    else{const s1=new THREE.Mesh(shaftG,MAT.wood);s1.position.x=side*(C.len/2-C.inb);inner.add(s1);const bl=new THREE.Mesh(bladeG,MAT.wood);bl.position.x=side*(out-C.len*0.085);inner.add(bl);}
     oars.push({piv,inner,side,z,out});
     const rx=C.cross?-side*(z<-2?0.22:0.3):side*Math.max(0.35,B*0.99-C.inb-0.15);
     const rg=new THREE.Group();rg.position.set(rx,0,z+C.dz);rg.rotation.y=Math.PI;g.add(rg);
     let lk;if(CL.key==='viking')lk=vikingLook();else{lk=randomLook(1,b.color);if(b.crewColor)lk.jacket=b.crewColor;}
     const p=makeSailor(rg,lk);p.footZ=-0.55;p.leanV=new THREE.Vector3(0,1,0);p.handL=new THREE.Vector3();
-    rowers.push({rg,p,oi:oars.length-1,ofs:rnd(-0.03,0.03)});}
+    rowers.push({rg,p,sitY:C.sit?C.sit[iz]:C.sitY,footY:C.foot?C.foot[iz]:C.footY,oi:oars.length-1,ofs:rnd(-0.03,0.03)});}
   m.row={oars,rowers,C};}
 const _rv=new THREE.Vector3(),_rh=new THREE.Vector3();
 function rowRender(b,dt){const m=b.m,R=m.row,r=b.row;if(!R||!r)return;const C=R.C;const ph=r.ph;const ease=t=>t*t*(3-2*t);
@@ -9138,7 +9140,7 @@ function rowRender(b,dt){const m=b.m,R=m.row,r=b.row;if(!R||!r)return;const C=R.
   if(pd<C.dip*0.55&&r.dip>=C.dip*0.55&&G.running&&G.t>=0){const f=dirv(b.h);for(const o of R.oars){_rv.set(o.side*o.out*0.9,0,0);o.inner.localToWorld(_rv);for(let k=0;k<2;k++)emitSpray(b,_rv.x,Math.max(_rv.y,0)+0.02,_rv.z,f,false);}if(b.isPlayer)splashSound(0.35);}
   for(const rw of R.rowers){const o=R.oars[rw.oi];_rv.set(-o.side*C.inb*0.97,0,0);o.inner.localToWorld(_rv);rw.rg.worldToLocal(_rv);
     const th=(lean+rw.ofs*100)*DEG;rw.p.leanV.set(0,Math.cos(th),-Math.sin(th));rw.p.handL.copy(_rv).add(_rh.set(0.09,0,0));_rh.copy(_rv).add(_rv.set(-0.09,0,0));
-    poseSailor(rw.p,{z:0,gx:0,sitY:C.sitY,footX:0.14,footY:C.footY},'helm',1,0,false,_rh,null);}}
+    poseSailor(rw.p,{z:0,gx:0,sitY:rw.sitY,footX:0.14,footY:rw.footY},'helm',1,0,false,_rh,null);}}
 function rowManual(b,dt){const r=b.row;const prev=r.p||0;let np;
   if(ROWIN.pad)np=ROWIN.p;else if(ROWIN.key)np=Math.min(1,prev+dt*1.25);else np=Math.max(0,prev-dt*0.8);
   const dp=np-prev;r.p=np;const s=dp/Math.max(dt,1e-4);
@@ -9243,8 +9245,8 @@ const DESIGN_DEF={name:'HEXE',hull:'',sail:'#ffd23f',spi:'',crew:'',band:'',deck
 let DESIGN=(()=>{try{return Object.assign({},DESIGN_DEF,JSON.parse(localStorage.getItem('regattakoje.design')||'{}'));}catch(e){return Object.assign({},DESIGN_DEF);}})();
 function saveDesign(){try{localStorage.setItem('regattakoje.design',JSON.stringify(DESIGN));}catch(e){}}
 const PAL={hull:['','#b0201a','#f4f4f0','#1d3557','#2a7a4b','#e8c547','#2b2b2b','#7a4a2a'],sail:['#ffd23f','#ff7a1a','#e5484d','#2bb3a3','#3d8bff','#9b8cff','#7bd148','#eaf2f4'],spi:['','#e5484d','#3d8bff','#ffd23f','#2bb3a3','#ff6fb5','#1d3557','#7bd148'],crew:['','#c0392b','#1d3557','#e8c547','#2a7a4b','#f4f4f0','#2b2b2b','#ff7a1a'],band:['','#b0201a','#1d3557','#2a7a4b','#e8c547','#f4f4f0','#7a4a2a','#ff6fb5'],deck:['','#1f4f9a','#2a7a4b','#e8c547','#f4f4f0','#2b2b2b','#ff7a1a','#7a4a2a']};
-const PALN={hull:'Rumpf',sail:'Bootsfarbe (Segelzeichen, Name)',spi:'Spinnaker',crew:'Jacken der Crew',band:'Schwarzband am Kutter (ZK 10)',deck:'Deck & Cockpit (Ixylon, Standard rot)'};
-function designHullDefault(){const k=(CLASSES[S.boatClass]||CL).key;return k==='zk10'||k==='ixylon'?'#f4f5f2':DESIGN.sail;}
+const PALN={hull:'Rumpf',sail:'Bootsfarbe (Segelzeichen, Name)',spi:'Spinnaker',crew:'Jacken der Crew',band:'Scheuerleiste am Kutter (ZK 10)',deck:'Deck & Cockpit (Ixylon, Standard rot)'};
+function designHullDefault(){const k=(CLASSES[S.boatClass]||CL).key;return k==='zk10'?ZK_ROT:k==='ixylon'?'#f4f5f2':DESIGN.sail;}
 function dsDeco(){const sc=DESIGN.stripeColor||'#fff',ec=DESIGN.emblemColor||'#fff';let r='';const st=DESIGN.stripe;
   if(st==='single')r+='<path d="M58 134 L268 134" stroke="'+sc+'" stroke-width="4"/>';else if(st==='double')r+='<path d="M58 133 L268 133 M60 139 L266 139" stroke="'+sc+'" stroke-width="2.5"/>';
   else if(st==='wave'){let d='M60 138';for(let x=60;x<=264;x+=6)d+=' L'+x+' '+(138+Math.sin((x-60)/204*Math.PI*6)*3.5).toFixed(1);r+='<path d="'+d+'" stroke="'+sc+'" stroke-width="3" fill="none"/>';}
@@ -9298,7 +9300,7 @@ function updateFan(dt){const F=FAN||fanInit();const pl=P();const on=S.courseFan&
   F.m.geometry.attributes.position.needsUpdate=true;F.m.geometry.attributes.color.needsUpdate=true;}
 
 /* ================= Bodenbretter (dicht, damit kein Wasser im Boot erscheint) ================= */
-function zkHullCol(b){return b.isPlayer?'#f4f5f2':['#f4f5f2','#b0201a','#f4f5f2','#1f3b57','#f4f5f2','#2f6b45'][(b.i||0)%6];}
+function zkHullCol(b){return b.isPlayer?ZK_ROT:['#f4f5f2','#1f3b57','#f4f5f2','#2f6b45','#e9e4d2','#d9a400'][(b.i||0)%6];}
 function zkSide(pts,w){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.closePath();
   const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(w/2,0,0);return g;}
 function innerFloor(sh,y,u0,u1){const NS=36,pos=[],idx=[];for(let i=0;i<=NS;i++){const u=u0+(u1-u0)*i/NS;const [B,Ys,Yk]=sh.dims(u);let w=0;
@@ -10189,10 +10191,10 @@ function achimPhysics(b,dt){playerControl(b,dt);
     const d=ptSeg(b.x,b.y,ob.ax,ob.ay,ob.bx,ob.by);if(d<ob.r+1.4){const cx=(ob.ax+ob.bx)/2,cy=(ob.ay+ob.by)/2;const ex=b.x-cx,ey=b.y-cy,e=Math.hypot(ex,ey)||1;b.x+=ex/e*0.1;b.y+=ey/e*0.1;b.v*=1-3*dt;}}}
 
 /* ================= Bootsmodelle aus der Werftkoje (GLB mit Texturen) =================
-   Topcat K2 = Skua V1, Kutter ZK 10 = ZK 10 GFK, Motordingi „Achim“. Die Dateien liegen neben der index.html und werden
+   Topcat K2 = Skua V1, Kutter ZK 10 = ZK 10 „Hexe“ K 89, Motordingi „Achim“. Die Dateien liegen neben der index.html und werden
    erst bei Bedarf geladen. Fehlen sie (z. B. Seite lokal geöffnet), wird von GitHub Pages geladen; geht das auch nicht,
    bleiben die einfachen Spielmodelle. Streifen, Schriftzüge und Unterwasserfarbe stecken als Bild im GLB. */
-const MODEL_FILES={skua:'skua-v1.glb',zk:'zk10-gfk.glb',achim:'achim.glb',ixy:'ixylon.glb',imoca:'imoca.glb'},MODEL_WEB='https://feuerfuchs89.github.io/Seesport-Trainer/';
+const MODEL_FILES={skua:'skua-v1.glb',zk:'zk10-hexe.glb',achim:'achim.glb',ixy:'ixylon.glb',imoca:'imoca.glb'},MODEL_WEB='https://feuerfuchs89.github.io/Seesport-Trainer/';
 const MODELS={},MODEL_P={},MODEL_FAIL={};
 /* GLB lesen: Netze je Knoten, Materialien mit Farbe, Textur, Transparenz und Ein-/Zweiseitigkeit */
 async function glbRead(buf){const dv=new DataView(buf);if(buf.byteLength<20||dv.getUint32(0,true)!==0x46546C67)throw new Error('keine GLB-Datei');
@@ -10215,7 +10217,7 @@ async function glbRead(buf){const dv=new DataView(buf);if(buf.byteLength<20||dv.
   return {nodes,mats};}
 function modelLoad(k){if(MODELS[k])return Promise.resolve(MODELS[k]);if(MODEL_P[k])return MODEL_P[k];if(MODEL_FAIL[k]&&Date.now()-MODEL_FAIL[k]<60000)return Promise.resolve(null);
   const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(glbRead);
-  MODEL_P[k]=get(MODEL_FILES[k]).catch(()=>get(MODEL_WEB+MODEL_FILES[k])).then(T=>{MODELS[k]=T;try{modelReady(k);}catch(e){console.error('Modell',k,e);}return T;})
+  MODEL_P[k]=get(MODEL_FILES[k]).catch(()=>get(MODEL_WEB+MODEL_FILES[k])).then(T=>{if(k==='zk')zkInit(T);MODELS[k]=T;try{modelReady(k);}catch(e){console.error('Modell',k,e);}return T;})
     .catch(e=>{console.warn('Bootsmodell '+MODEL_FILES[k]+' nicht geladen:',e&&e.message||e);MODEL_P[k]=null;MODEL_FAIL[k]=Date.now();return null;});
   return MODEL_P[k];}
 function modelReady(k){if(!G||!G.boats)return;const list=G.ghostB?G.boats.concat([G.ghostB]):G.boats;
@@ -10264,29 +10266,64 @@ function skuaUpd(b,m){const K=m.skua;if(!K)return;const S=K.S;
   const fp=S.piv['Fock'];if(fp&&m.fock){mdlSail(fp,m.jibRot,m.fock.scale.x*K.sgJ*(K.cm['Fock']||1),Math.max(0.02,m.fock.scale.z));fp.g.visible=m.fock.visible;}
   const ra=m.rud[0]?m.rud[0].rotation.y:0;for(const k in S.grp)S.grp[k].rotation.y=ra;}
 
-/* ---------- Kutter ZK 10 = ZK 10 GFK (Seesport Leipzig) ---------- */
-const ZK_BAND='#15171b',ZK_RIG=['Großmast','Besanmast','Vorstag','Want Groß Stb.','Want Groß Bb.','Want Besan Stb.','Want Besan Bb.','Großsegel','Besan','Fock'];
-function zkApply(b,g,m){const T=MODELS.zk;if(!T){modelLoad('zk');return;}
-  if(!T.ax){const piv={'Großsegel':mdlMastAx(T,'Großmast'),'Besan':mdlMastAx(T,'Besanmast'),'Fock':mdlStayAx(T,'Fock')},rb=mdlBox(T,'Ruder');
-    T.ax={piv,rud:rb.isEmpty()?null:new THREE.Vector3(0,0,rb.min.z),cm:{}};for(const n in piv)T.ax.cm[n]=mdlCamb(T,n,piv[n]);}
+/* ---------- Kutter ZK 10 = ZK 10 GFK „Hexe“ K 89 (Leipziger Seesportclub) ----------
+   Gleiche Bauplandaten wie im PC-Spiel und in der Werftkoje. Segelbilder, Holzmaserung und Spinnaker malt der Trainer selbst. */
+var ZK_ROT='#b5130f';const ZK_BAND='#191a1c',ZK_RIG=['Großmast','Besanmast','Vorstag','Wanten','Mastbeschläge','Großschottraveller','Riemen gestaut','Großsegel','Besan','Fock'],ZK_FERN=['Kleinteile','Riemen gestaut'];
+/* Schriftfeld für andere Bootsnamen, genau auf der Außenhaut (17 × 4 Punkte Stb.: Breite, Höhe, längs) */
+const ZK_NAMENSFELD=[0.284,0.306,-3.25,0.313,0.381,-3.25,0.34,0.456,-3.25,0.364,0.531,-3.25,0.324,0.29,-3.172,0.356,0.365,-3.172,0.385,0.44,-3.172,0.411,0.515,-3.172,0.36,0.275,-3.094,0.394,0.35,-3.094,0.425,0.425,-3.094,0.454,0.5,-3.094,0.392,0.26,-3.016,0.429,0.335,-3.016,0.463,0.41,-3.016,0.493,0.485,-3.016,0.422,0.245,-2.938,0.461,0.32,-2.938,0.497,0.395,-2.938,0.529,0.47,-2.938,0.452,0.231,-2.859,0.493,0.306,-2.859,0.531,0.381,-2.859,0.565,0.456,-2.859,0.483,0.217,-2.781,0.526,0.292,-2.781,0.565,0.367,-2.781,0.6,0.442,-2.781,0.512,0.204,-2.703,0.557,0.279,-2.703,0.597,0.354,-2.703,0.633,0.429,-2.703,0.54,0.191,-2.625,0.586,0.266,-2.625,0.628,0.341,-2.625,0.664,0.416,-2.625,0.567,0.178,-2.547,0.614,0.253,-2.547,0.657,0.328,-2.547,0.694,0.403,-2.547,0.593,0.166,-2.469,0.642,0.241,-2.469,0.685,0.316,-2.469,0.721,0.391,-2.469,0.618,0.154,-2.391,0.667,0.229,-2.391,0.711,0.304,-2.391,0.748,0.379,-2.391,0.642,0.142,-2.312,0.692,0.217,-2.312,0.736,0.292,-2.312,0.772,0.367,-2.312,0.664,0.131,-2.234,0.715,0.206,-2.234,0.759,0.281,-2.234,0.795,0.356,-2.234,0.686,0.12,-2.156,0.737,0.195,-2.156,0.781,0.27,-2.156,0.817,0.345,-2.156,0.706,0.109,-2.078,0.758,0.184,-2.078,0.802,0.259,-2.078,0.837,0.334,-2.078,0.726,0.099,-2.0,0.778,0.174,-2.0,0.821,0.249,-2.0,0.856,0.324,-2.0];
+function zkNamensfeld(o){const sd=o.geometry.attributes.position.getX(0)>0?1:-1,p=[],uv=[],ix=[];for(let i=0;i<17;i++)for(let k=0;k<4;k++){const q=(i*4+k)*3;p.push(sd*ZK_NAMENSFELD[q],ZK_NAMENSFELD[q+1],ZK_NAMENSFELD[q+2]);uv.push(sd>0?1-i/16:i/16,k/3);if(i<16&&k<3){const a=i*4+k;ix.push(a,a+4,a+1,a+1,a+4,a+5);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();o.geometry=g;}
+/* Segel als Bild: Nähte, Latten, rote Reffstreifen, K-Nummer und Werbung (waagerecht); spiegel = Backbordseite */
+const ZK_SEGELB={};
+function zkSegelBild(art,nr,werb,spiegel){const key=[art,nr,werb,spiegel?1:0].join('|');if(ZK_SEGELB[key])return ZK_SEGELB[key];
+  const M={gross:{z0:-1.708,z1:1.072,y0:0.855,y1:6.78,boden:0.855,st:[1.475,2.705,3.955]},besan:{z0:1.491,z1:3.726,y0:0.97,y1:5.737,boden:0.97,st:[1.09,2.11,3.14]},fock:{z0:-3.71,z1:-0.74,y0:0.66,y1:5.36,boden:0.985,st:[]}}[art];
+  const W=art==='gross'?768:512,H=art==='gross'?1536:1024,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),X=z=>(z-M.z0)/(M.z1-M.z0)*W,Y=y=>(M.y1-y)/(M.y1-M.y0)*H,k=H/(M.y1-M.y0),kx=W/(M.z1-M.z0);
+  c.fillStyle='#f6f4ee';c.fillRect(0,0,W,H);c.lineWidth=1.6;c.strokeStyle='rgba(120,116,104,.34)';for(let y=M.y0+0.45;y<M.y1;y+=0.62){c.beginPath();c.moveTo(0,Y(y));c.lineTo(W,Y(y-0.10));c.stroke();}
+  if(art!=='fock'){c.fillStyle='rgba(150,146,134,.40)';for(let i=1;i<=4;i++){const y=M.y0+(M.y1-M.y0)*(0.13+0.185*i);c.save();c.translate(W*(0.93-0.115*i),Y(y));c.rotate(-0.10);c.fillRect(-W*0.02,0,W*0.36,5);c.restore();}
+    c.fillStyle='rgba(110,106,96,.5)';for(let i=0;i<14;i++)c.fillRect(W*(0.03+i*0.069),Y(M.boden+0.80),3,7);}
+  c.fillStyle='#b5130f';for(const y of M.st)c.fillRect(0,Y(M.boden+y)-2.6,W,5.2);
+  const schrift=(t,z,y,h)=>{c.save();c.translate(X(z),Y(y));c.scale((spiegel?1:-1)*kx/k,1);c.font='bold '+(h*k/0.72)+'px Arial,Helvetica,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#16307a';c.fillText(t,0,0);c.restore();};
+  if(art==='gross'){schrift('K',-0.62,4.90,0.42);if(nr)schrift(nr,-0.62,4.28,0.42);if(werb)schrift(werb,-0.42,1.98,0.25);}
+  const t=new THREE.CanvasTexture(cv);t.flipY=false;t.anisotropy=8;return (ZK_SEGELB[key]=t);}
+function zkHolzBild(){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#c4c4c4';c.fillRect(0,0,512,128);let q=7;const z=()=>(q=(q*16807)%2147483647)/2147483647;
+  for(let i=0;i<150;i++){const y=z()*128,a=2+z()*5,f=1+Math.floor(z()*2),ph=z()*6.283,d=z()<0.6;c.strokeStyle=d?'rgba(40,14,8,'+(0.10+z()*0.25)+')':'rgba(255,226,196,'+(0.08+z()*0.2)+')';c.lineWidth=0.6+z()*1.8;for(const o of [-128,0,128]){c.beginPath();for(let x=0;x<=512;x+=16){const yy=y+o+a*Math.sin(x/512*6.283*f+ph);x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
+/* Spinnaker schwarz mit roten Lieken und roten Schothornfächern */
+let ZK_SPIT=null;
+function zkSpiTex(){if(ZK_SPIT)return ZK_SPIT;const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),d=c.createImageData(N,N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+0.5)/N,v=1-(j+0.5)/N,ux=Math.min(u,1-u),r=Math.hypot(ux*1.25,v),rot=(ux<0.085+0.10*v&&v<0.97)||r<0.24||v>0.90;
+    let na=Math.min(Math.abs(((v*6+0.35*ux)%1)-0.5),Math.abs(((u*5)%1)-0.5)*1.4);if(r<0.24)na=Math.abs(((Math.atan2(v,Math.max(ux,1e-4))/1.5708*7)%1)-0.5);const n=na<0.02?0.35:0,q=(j*N+i)*4,C=rot?[196,22,18]:[24,24,27];for(let k=0;k<3;k++)d.data[q+k]=C[k]*(1-n)+115*n;d.data[q+3]=255;}
+  c.putImageData(d,0,0);return (ZK_SPIT=new THREE.CanvasTexture(cv));}
+const ZK_TUCH={'Großsegel':'gross','Besan':'besan','Fock':'fock'};
+function zkInit(T){if(T.zkFertig)return;T.zkFertig=1;const holz=zkHolzBild();
+  for(const mt of T.mats){if(/^Mahagoni/.test(mt.name)){mt.map=holz;mt.color.set(/Ruder/.test(mt.name)?'#a8442c':'#8f3a26');}
+    const q=/^Tuch (\S+) (Stb|Bb)\.$/.exec(mt.name);if(q)mt.map=zkSegelBild(ZK_TUCH[q[1]],'89','SPRENGER',q[2]==='Bb');
+    mt.metalness=/^(Unterwasser|Lack|Schriftzug)/.test(mt.name)?0.02:Math.min(mt.metalness,0.12);}
+  // Ruder und Pinne drehen um die schräge Achse am Spiegel
+  const piv={'Großsegel':mdlMastAx(T,'Großmast'),'Besan':mdlMastAx(T,'Besanmast'),'Fock':mdlStayAx(T,'Fock')};T.ax={piv,rud:new THREE.Vector3(0,0.74,3.785),rudD:new THREE.Vector3(0,0.97661,0.21501).normalize(),cm:{}};for(const n in piv)T.ax.cm[n]=mdlCamb(T,n,piv[n]);}
+function zkApply(b,g,m){const T=MODELS.zk;if(!T){modelLoad('zk');return;}zkInit(T);
+  const lvz=livFor(b,'zk10'),hexe=(b.zkName||'')==='HEXE';
   // Spielteile ausblenden – nur Crew, Wassermaske, Schaumlinie, Lichter, Bugname, Spinnaker und Windfahne bleiben
   const keep=new Set([m.spiG,m.vane,m.sheet,...m.rud]);for(const c of m.crew)for(const v of Object.values(c.p))if(v&&v.isObject3D)keep.add(v);
-  for(const o of g.children){if(keep.has(o)||o.userData.mask||o.userData.wl||o.userData.nav||o.renderOrder===6)continue;o.visible=false;}
+  for(const o of g.children){if(keep.has(o)||o.userData.mask||o.userData.wl||o.userData.nav||(o.renderOrder===6&&!(o.userData.bugname&&hexe)))continue;o.visible=false;}
+  if(!hexe)for(const o of g.children)if(o.userData.bugname)zkNamensfeld(o);
   for(const r of m.rud)for(const c of r.children)c.visible=false;
-  // Rumpffarbe und Farbe des Schwarzbands je Boot (Bootsdesigner)
-  const hullCol=b.hullColor||zkHullCol(b),bandCol=b.bandColor||ZK_BAND,own=new Map();
-  const mat=(n,mt)=>{const hx='#'+mt.color.getHexString();let c=null;if(n==='Rumpf'&&!mt.map&&hx==='#ece8d9')c=hullCol;else if(n.startsWith('Schwarzband')&&hx===ZK_BAND)c=bandCol;
-    if(!c||c===hx)return null;if(!own.has(mt)){const k=mt.clone();k.color.set(c);own.set(mt,k);}return own.get(mt);};
-  const root=new THREE.Group();root.name='zk10gfk';g.add(root);
-  const grp=T.ax.rud?{rud:{test:n=>n==='Ruder'||n==='Pinne',o:T.ax.rud}}:{};
-  const lvz=livFor(b,'zk10'),LXz=lvz?livCtx(T,lvz,LIV_PROF.zk10):null;const S=mdlBuild(T,root,{piv:T.ax.piv,grp,mat:LXz?(n,mt)=>LXz.mat(n,mt)||mat(n,mt):mat,rig:ZK_RIG});if(LXz){LXz.post(root,S);LXz.paint(lvz);m.lvX=LXz;}for(const n in S.piv)S.piv[n].g.userData.rig=1;
-  m.zk={S,cm:T.ax.cm,sgM:m.main?mdlMeanX(m.main.geometry):1,sgZ:m.mizMain?mdlMeanX(m.mizMain.geometry):1,sgJ:m.fock?mdlMeanX(m.fock.geometry):1};}
+  // Rumpffarbe und Farbe der Scheuerleiste je Boot (Bootsdesigner), Segelzeichen je Boot
+  const hullCol=b.hullColor||zkHullCol(b),bandCol=b.bandColor||ZK_BAND,own=new Map(),hell=new THREE.Color(hullCol).getHSL({}).l>0.6,sNr=b.isPlayer?(/^K\s*(\d{1,3})$/i.exec(S.sailNo||'')||[0,hexe?'89':''])[1]:String(21+((b.i||0)*17)%70);
+  const mat=(n,mt)=>{let c=null,map=null;if(mt.name==='Lack außen')c=hullCol;else if(n==='Scheuerleiste')c=bandCol;else if(n==='Schriftzug K 89')c=hullCol;else if(n.startsWith('Schriftzug')&&hell)c='#2b3036';
+    if(n==='Großsegel'&&mt.map&&(!hexe||sNr!=='89'))map=zkSegelBild('gross',sNr,hexe?'SPRENGER':'',/Bb\.$/.test(mt.name));
+    if(!c&&!map)return null;if(!own.has(mt)){const k=mt.clone();if(c)k.color.set(c);if(map)k.map=map;own.set(mt,k);}return own.get(mt);};
+  const root=new THREE.Group();root.name='zk10hexe';g.add(root);
+  const hide=['Riemen einzeln'].concat(b.isPlayer?[]:ZK_FERN,hexe?[]:['Schriftzug Hexe','Schriftzug K 89','Schriftzug SPRENGER']);
+  const grp={rud:{test:n=>n==='Ruder'||n==='Pinne',o:T.ax.rud}};
+  const LXz=lvz?livCtx(T,lvz,LIV_PROF.zk10):null;const Sm=mdlBuild(T,root,{hide,piv:T.ax.piv,grp,mat:LXz?(n,mt)=>LXz.mat(n,mt)||mat(n,mt):mat,rig:ZK_RIG});if(LXz){LXz.post(root,Sm);LXz.paint(lvz);m.lvX=LXz;}for(const n in Sm.piv)Sm.piv[n].g.userData.rig=1;
+  m.zk={S:Sm,ax:T.ax.rudD,cm:T.ax.cm,sgM:m.main?mdlMeanX(m.main.geometry):1,sgZ:m.mizMain?mdlMeanX(m.mizMain.geometry):1,sgJ:m.fock?mdlMeanX(m.fock.geometry):1};}
 function zkUpd(b,m){const K=m.zk;if(!K)return;const S=K.S;
   if(m.main)mdlSail(S.piv['Großsegel'],m.boomRot,m.main.scale.x*K.sgM*(K.cm['Großsegel']||1));
   if(m.mizMain)mdlSail(S.piv['Besan'],m.mizRot,m.mizMain.scale.x*K.sgZ*(K.cm['Besan']||1));
   if(m.fock)mdlSail(S.piv['Fock'],m.jibRot,m.fock.scale.x*K.sgJ*(K.cm['Fock']||1),Math.max(0.02,m.fock.scale.z));
   if(!G.row){const fp=S.piv['Fock'];if(fp)fp.g.visible=!!((m.fock&&m.fock.visible)||(m.genua&&m.genua.visible));}
-  if(S.grp.rud&&m.rud[0])S.grp.rud.rotation.y=m.rud[0].rotation.y;}
+  if(S.grp.rud&&m.rud[0])S.grp.rud.quaternion.setFromAxisAngle(K.ax,m.rud[0].rotation.y);}
 
 /* ---------- Motordingi „Achim“ ---------- */
 function buildAchim(b){const T=MODELS.achim;if(!T){modelLoad('achim');return;}
@@ -10573,8 +10610,8 @@ const LIV_SEGEL_IMO={gross:{n:'Großsegel',k:'Groß',node:'Großsegel (Square-To
   j3:{n:'Vorsegel J3',k:'J3',node:'Vorsegel J3 (Kutterstag, innen) · gesetzt',W:512,H:1536},fr0:{n:'Code 0 (FR0)',k:'Code 0',node:'FR0 – Fractional Code 0 (Bugspriet) · gesetzt',W:1024,H:2048},a3:{n:'A3-Gennaker',k:'A3',node:'A3 – Masttopp-Gennaker (Bugspriet) · gesetzt',W:1024,H:2048}};
 /* Bootsprofile: IMOCA hat gebackene Rumpftextur, die anderen bekommen Seitenriss-Texturen zur Laufzeit */
 const LIV_PROF={imoca:{key:'imoca',name:'IMOCA 60',model:'imoca',baked:true,deck:true,anh:true,base:'#17191d',segel:LIV_SEGEL_IMO},
-  zk10:{key:'zk10',name:'Kutter ZK 10',model:'zk',hullNode:'Rumpf',hullMat:mt=>!mt.map&&('#'+mt.color.getHexString())==='#ece8d9',base:'#ece8d9',rig:ZK_RIG,
-    over:[{key:'band',name:'Schwarzband',test:n=>n.startsWith('Schwarzband'),col:ZK_BAND}],
+  zk10:{key:'zk10',name:'Kutter ZK 10',model:'zk',hullNode:'Rumpf',hullMat:mt=>mt.name==='Lack außen',base:ZK_ROT,rig:ZK_RIG,hide3d:['Riemen einzeln'],uwNode:'Unterwasserschiff',uw:'#34383c',
+    over:[{key:'band',name:'Scheuerleiste',test:n=>n==='Scheuerleiste',col:ZK_BAND},{key:'schrift',name:'Hexe, SPRENGER und Homepage',riss:false,test:n=>n.startsWith('Schriftzug')&&n!=='Schriftzug K 89',col:'#b9c0c8'},{key:'nummer',name:'K 89 auf der Hexe',riss:false,test:n=>n==='Schriftzug K 89',col:ZK_ROT}],
     segel:{gross:{n:'Großsegel',k:'Groß',node:'Großsegel',W:512,H:1024},besan:{n:'Besan',k:'Besan',node:'Besan',W:512,H:1024},fock:{n:'Fock',k:'Fock',node:'Fock',W:512,H:1024}}},
   ixylon:{key:'ixylon',name:'Ixylon',model:'ixy',hullNode:'Rumpf',hullMat:mt=>mt.name===IXY_HULL,base:IXY_HULL,rig:IXY_RIG,hide3d:IXY_HIDE,
     segel:{gross:{n:'Großsegel',k:'Groß',node:IXY_GROSS,W:512,H:1024},fock:{n:'Fock',k:'Fock',node:IXY_FOCK,W:512,H:1024}}},
@@ -10743,7 +10780,7 @@ function livInfoGen(T,P){const ck='livG_'+P.key;if(T[ck])return T[ck];const nd=T
   const L=z1-z0,bin=Math.max(0.05,L/90),nb=Math.ceil(L/bin)+1,top=new Array(nb).fill(-1e9),bot=new Array(nb).fill(1e9);
   for(const q of Pm){const a=q.g.attributes.position;for(let i=0;i<a.count;i++){const k=Math.round((a.getZ(i)-z0)/bin);top[k]=Math.max(top[k],a.getY(i));bot[k]=Math.min(bot[k],a.getY(i));}}
   const prof=[];for(let k=0;k<nb;k++)if(top[k]>-1e8)prof.push([k*bin,top[k],bot[k]]);
-  const over={};for(const O of P.over||[]){const tp=new Array(nb).fill(-1e9),bt=new Array(nb).fill(1e9);for(const n2 of T.nodes)if(O.test(n2.name))for(const q of n2.prims){const a=q.g.attributes.position;for(let i=0;i<a.count;i++){if(a.getX(i)<0)continue;const k=Math.round((a.getZ(i)-z0)/bin);if(k<0||k>=nb)continue;tp[k]=Math.max(tp[k],a.getY(i));bt[k]=Math.min(bt[k],a.getY(i));}}
+  const over={};for(const O of P.over||[]){if(O.riss===false)continue;const tp=new Array(nb).fill(-1e9),bt=new Array(nb).fill(1e9);for(const n2 of T.nodes)if(O.test(n2.name))for(const q of n2.prims){const a=q.g.attributes.position;for(let i=0;i<a.count;i++){if(a.getX(i)<0)continue;const k=Math.round((a.getZ(i)-z0)/bin);if(k<0||k>=nb)continue;tp[k]=Math.max(tp[k],a.getY(i));bt[k]=Math.min(bt[k],a.getY(i));}}
     const pr=[];for(let k=0;k<nb;k++)if(tp[k]>-1e8)pr.push([k*bin,tp[k],bt[k]]);if(pr.length>2)over[O.key]=pr;}
   return T[ck]={gen:true,P,over,genGeo,genFl,genMats:new Set(hp.map(p=>p.mat)),W,H,ch,z0,L,prof,deck:null,segel:livSegelInfo(T,P.segel,z0)};}
 function livInfoP(P){const T=MODELS[P.model];if(!T)return null;return P.baked?livInfo(T):livInfoGen(T,P);}
@@ -10782,6 +10819,7 @@ function livCtx(T,lv,P=LIV_PROF.imoca){const I=P.baked?livInfo(T):livInfoGen(T,P
     for(const k in I.segel){const Sg=I.segel[k];if(n!==Sg.node||!L.segel[k]||!L.segel[k].on)continue;if(mt===Sg.p.mat){const kk='s_'+k;if(!X.mats[kk]){const m=mt.clone();m.side=THREE.FrontSide;m.transparent=false;m.opacity=1;m.color=new THREE.Color(0xffffff);m.name='Lack Segel';
       m.map=tex(kk+'A',Sg.W,Sg.H);tex(kk+'B',Sg.W,Sg.H);m.userData.lvSail=k;X.mats[kk]=m;}return X.mats[kk];}if(mt.map)return X.hid;}
     for(const O of P.over||[])if(O.test(n)){const o=L.over&&L.over[O.key];if(o&&o.on===false)return X.hid;if(o&&o.col)return col('o_'+O.key,mt,o.col);}
+    if(P.uwNode&&n===P.uwNode)return col('uw',mt,L.bottom||P.uw);
     if(!P.baked)return null;
     if(n==='Rumpf'){if(mt===I.p.mat){if(!X.mats.hull){const m=mt.clone();m.map=tex('hull',I.W,I.H);X.mats.hull=m;}return X.mats.hull;}
       if(mt.map&&/Lack/.test(mt.name||'')){const m=mt.clone();m.userData.src=mt.map;X.rest.push(m);return m;}
@@ -10801,7 +10839,7 @@ function livCtx(T,lv,P=LIV_PROF.imoca){const I=P.baked?livInfo(T):livInfoGen(T,P
     for(const [p,m] of add)p.add(m);};
   X.paint=L=>{X.lv=L;X.mats.hull&&livMalen(X.cv.hull,I,L);X.tx.hull&&(X.tx.hull.needsUpdate=true);const bc=L.base;for(const m of X.rest){if(m.userData.inner)m.color.set(bc);else m.map=imoLackTex(m.userData.src,[bc,bc,bc]);}for(const m of X.inner)m.map=X.tx.hull;
     if(X.cv.deck){livDeckMalen(X.cv.deck,I,L.deck);X.tx.deck.needsUpdate=true;}
-    if(X.mats.kaj)X.mats.kaj.color.set(L.deck.kaj);if(X.mats.cock)X.mats.cock.color.set(L.deck.col).multiplyScalar(0.96);for(const k in LIV_ANH)if(X.mats['a_'+k])X.mats['a_'+k].color.set(L.anh[k]);for(const O of P.over||[])if(X.mats['o_'+O.key]&&L.over[O.key])X.mats['o_'+O.key].color.set(L.over[O.key].col);
+    if(X.mats.uw)X.mats.uw.color.set(L.bottom||P.uw);if(X.mats.kaj)X.mats.kaj.color.set(L.deck.kaj);if(X.mats.cock)X.mats.cock.color.set(L.deck.col).multiplyScalar(0.96);for(const k in LIV_ANH)if(X.mats['a_'+k])X.mats['a_'+k].color.set(L.anh[k]);for(const O of P.over||[])if(X.mats['o_'+O.key]&&L.over[O.key])X.mats['o_'+O.key].color.set(L.over[O.key].col);
     for(const k in I.segel){const kk='s_'+k;if(X.cv[kk+'A']&&L.segel[k]){livSegelMalen(X.cv[kk+'A'],I,k,L.segel[k],false);livSegelMalen(X.cv[kk+'B'],I,k,L.segel[k],true);X.tx[kk+'A'].needsUpdate=true;X.tx[kk+'B'].needsUpdate=true;}}
     for(const s of X.sails)s.cur=null;X.upd();};
   // Vorderseite zeigt nach Stb (plusX) – bei gespiegeltem Segel (andere Wölbung) Bilder tauschen, damit Schrift von beiden Seiten lesbar bleibt
@@ -10929,7 +10967,7 @@ function livPtr(){const cv=$('lvCv');const pos=ev=>{const r=cv.getBoundingClient
 function livPanel(){const lv=LVD(),box=$('lvSide');if(!box)return;const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));const els=livEls();
   const sw=(k,cur)=>'<div class="lvsw">'+LIV_COLS.map(c=>'<button type="button" class="swb'+(cur===c?' sel':'')+'" data-c="'+c+'" data-k="'+k+'" style="background:'+c+'" aria-label="Farbe '+c+'"></button>').join('')+'<input type="color" data-k="'+k+'" value="'+(cur||'#888888')+'" aria-label="eigene Farbe"></div>';
   let h='<div class="lvsec"><div class="lvh">Neues Element · '+LIV_AREA[LV.area]+(LV.area==='segel'?' ('+LVP().segel[LV.sail].n+')':'')+'</div><div class="lvadd">'+Object.keys(LIV_TYPEN).map(t=>'<button type="button" data-add="'+t+'" title="'+LIV_TYPEN[t]+'"><span>'+LIV_ICON[t]+'</span>'+LIV_TYPEN[t]+'</button>').join('')+'</div></div>';
-  if(LV.area==='rumpf'){h+='<div class="lvsec"><div class="lvh">Rumpf</div><div class="lvl">Grundfarbe</div>'+sw('base',lv.base)+'<div class="lvl">Unterwasserschiff <button type="button" class="lvmini" data-k="bottomAus">'+(lv.bottom?'aus':'wie Rumpf')+'</button></div>'+sw('bottom',lv.bottom)+'</div>';
+  if(LV.area==='rumpf'){h+='<div class="lvsec"><div class="lvh">Rumpf</div><div class="lvl">Grundfarbe</div>'+sw('base',lv.base)+'<div class="lvl">Unterwasserschiff <button type="button" class="lvmini" data-k="bottomAus">'+(lv.bottom?'aus':LVP().uwNode?'anthrazit':'wie Rumpf')+'</button></div>'+sw('bottom',lv.bottom)+'</div>';
     for(const O of LVP().over||[]){const o=lv.over[O.key];h+='<div class="lvsec"><div class="lvh">'+O.name+'</div><label class="lvl"><input type="checkbox" data-over="'+O.key+'"'+(o.on!==false?' checked':'')+'> zeigen (liegt über der Lackierung – ausschalten, damit deine Elemente zu sehen sind)</label>'+(o.on!==false?sw('over.'+O.key,o.col):'')+'</div>';}
     if(LVP().anh)h+='<div class="lvsec"><div class="lvh">Anhänge & Rigg</div>'+Object.keys(LIV_ANH).map(k=>'<div class="lvl">'+LIV_ANH[k][0]+'</div>'+sw('anh.'+k,lv.anh[k])).join('')+'</div>';}
   else if(LV.area==='deck')h+='<div class="lvsec"><div class="lvh">Deck</div><div class="lvl">Deckfarbe (auch Cockpit-Gänge)</div>'+sw('deck.col',lv.deck.col)+'<div class="lvl">Kajüte & Aufbau</div>'+sw('deck.kaj',lv.deck.kaj)+
